@@ -1513,10 +1513,10 @@ body.player-mode .participant-preview.participant-intro>.trivia-two-note{positio
 .ppt-stage.section-slide>.trivia-two-note{top:64%!important;bottom:auto!important;}
 .host-content>.trivia-two-note{margin-top:0!important;}
 body.player-mode .participant-preview.participant-intro>.trivia-two-note{margin-top:0!important;}
-.ppt-stage.choice-slide .ppt-hex{font-size:calc(clamp(13px,2.3vw,28px) + 2pt)!important;}
-.ppt-stage.choice-slide.results-stage .ppt-answer.answer-mcq{font-size:calc(clamp(16px,2vw,24px) + 3pt)!important;}
-.host-word-row.trivia-two-options span{font-size:calc(clamp(16px,1.9vw,24px) + 2pt)!important;}
-.host-answer.trivia-two-answer{font-size:calc(clamp(30px,4.2vw,55px) + 3pt)!important;}
-body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(10px,min(3.3vw,2.5dvh),19px) + 2pt)!important;}
-body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) + 3pt)!important;}
-@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(9px,2.8dvh,12px) + 2pt)!important;}}
+.ppt-stage.choice-slide .ppt-hex{font-size:calc(clamp(13px,2.3vw,28px) + 3pt)!important;}
+.ppt-stage.choice-slide.results-stage .ppt-answer.answer-mcq{font-size:calc(clamp(16px,2vw,24px) + 4pt)!important;}
+.host-word-row.trivia-two-options span{font-size:calc(clamp(16px,1.9vw,24px) + 3pt)!important;}
+.host-answer.trivia-two-answer{font-size:calc(clamp(30px,4.2vw,55px) + 4pt)!important;}
+body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(10px,min(3.3vw,2.5dvh),19px) + 3pt)!important;}
+body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) + 4pt)!important;}
+@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(9px,2.8dvh,12px) + 3pt)!important;}}
