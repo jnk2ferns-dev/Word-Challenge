@@ -100,21 +100,21 @@
     "type": "choice",
     "prompt": "Which of Santa's reindeer has a name that comes from an old word for 'lightning'?",
     "words": [
+      "BLITZEN",
       "COMET",
-      "DANCER",
-      "BLITZEN"
+      "DANCER"
     ],
     "answer": "BLITZEN",
     "completed": [
+      "BLITZEN",
       "COMET",
-      "DANCER",
-      "BLITZEN"
+      "DANCER"
     ],
     "seconds": 30,
     "choices": [
+      "BLITZEN",
       "COMET",
-      "DANCER",
-      "BLITZEN"
+      "DANCER"
     ]
   },
   {
@@ -146,21 +146,21 @@
     "type": "choice",
     "prompt": "According to the Gospels of Matthew and Luke, in which town was Jesus born?",
     "words": [
-      "NAZARETH",
       "BETHLEHEM",
-      "JERUSALEM"
+      "JERUSALEM",
+      "NAZARETH"
     ],
     "answer": "BETHLEHEM",
     "completed": [
-      "NAZARETH",
       "BETHLEHEM",
-      "JERUSALEM"
+      "JERUSALEM",
+      "NAZARETH"
     ],
     "seconds": 30,
     "choices": [
-      "NAZARETH",
       "BETHLEHEM",
-      "JERUSALEM"
+      "JERUSALEM",
+      "NAZARETH"
     ]
   },
   {
@@ -192,20 +192,20 @@
     "type": "choice",
     "prompt": "How many reindeer does Santa famously have?",
     "words": [
-      "NINE",
       "EIGHT",
+      "NINE",
       "SEVEN"
     ],
     "answer": "NINE",
     "completed": [
-      "NINE",
       "EIGHT",
+      "NINE",
       "SEVEN"
     ],
     "seconds": 30,
     "choices": [
-      "NINE",
       "EIGHT",
+      "NINE",
       "SEVEN"
     ]
   },
