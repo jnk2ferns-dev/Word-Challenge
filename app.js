@@ -63,7 +63,8 @@ function desiredMusic(){
  return null;
 }
 function remainingSeconds(){return state?.phase==='question'&&state.endsAt?Math.max(0,Math.ceil((state.endsAt-Date.now())/1000)):Infinity}
-function musicLevel(){return (state?.phase==='question'&&remainingSeconds()<=10?.35:1)*1.1}
+const BACKGROUND_GAIN_MULTIPLIER=1.10, COUNTDOWN_GAIN_MULTIPLIER=0.90;
+function musicLevel(){return state?.phase==='question'&&remainingSeconds()<=10?.35:1}
 function fadeStopMusic(seconds=.45){
  const music=activeMusic;activeMusic=null;
  if(!music)return;
@@ -71,7 +72,7 @@ function fadeStopMusic(seconds=.45){
  const t=audioContext.currentTime;
  try{const g=music.master.gain;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}g.linearRampToValueAtTime(0,t+seconds)}catch(e){}
  for(const src of music.sources)try{src.stop(t+seconds+.04)}catch(e){}
- setTimeout(()=>{try{music.master.disconnect()}catch(e){}},Math.ceil((seconds+.1)*1000));
+ setTimeout(()=>{try{music.master.disconnect();music.output.disconnect()}catch(e){}},Math.ceil((seconds+.1)*1000));
 }
 function scheduleChristmasLoop(music){
  if(activeMusic!==music||!soundEnabled)return;
@@ -110,9 +111,10 @@ function syncMusic(){
  if(victorySource){try{victorySource.stop()}catch(e){}victorySource=null}victoryPlayedFor=null;
  loadChristmasTrack(wanted.file).then(buffer=>{
   if(generation!==musicGeneration||!soundEnabled||desiredMusic()?.key!==key)return;
-  const ctx=audioContext,master=ctx.createGain(),t=ctx.currentTime;
-  master.connect(ctx.destination);master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel(),t+.3);
-  const music={buffer,master,next:t+.03,sources:new Set(),timer:null,starter:!!wanted.starter,finale:!!wanted.finale,oneShot:!!wanted.oneShot,started:false};activeMusic=music;scheduleChristmasLoop(music);
+  const ctx=audioContext,master=ctx.createGain(),output=ctx.createGain(),t=ctx.currentTime;
+  output.gain.value=BACKGROUND_GAIN_MULTIPLIER;
+  master.connect(output).connect(ctx.destination);master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel(),t+.3);
+  const music={buffer,master,output,next:t+.03,sources:new Set(),timer:null,starter:!!wanted.starter,finale:!!wanted.finale,oneShot:!!wanted.oneShot,started:false};activeMusic=music;scheduleChristmasLoop(music);
   if(!music.oneShot)music.timer=setInterval(()=>scheduleChristmasLoop(music),100);
  }).catch(e=>{if(generation===musicGeneration){desiredMusicKey='';console.warn('Christmas soundtrack unavailable',e)}});
 }
@@ -129,8 +131,8 @@ function stopAllQuizAudio(){soundEnabled=false;stopSuspense();if(victorySource){
 function playTick(sec){
  if(!audioAllowed()||!soundEnabled||!audioContext||sec<1||sec>10)return;
  const t=audioContext.currentTime;
- if(activeMusic){const g=activeMusic.master.gain;g.cancelScheduledValues(t);g.setTargetAtTime(.385,t,.045)}
- note(880,t+.01,.15,.117,'triangle');
+ if(activeMusic){const g=activeMusic.master.gain;g.cancelScheduledValues(t);g.setTargetAtTime(.35,t,.045)}
+ note(880,t+.01,.15,.13*COUNTDOWN_GAIN_MULTIPLIER,'triangle');
 }
 function soundControl(){return ''}
 let glowId=0;
@@ -202,7 +204,7 @@ function hostFontPreview(){
  return '<div class="single-question-preview"><div class="single-question-inner"><div class="single-question-category">CHRISTMAS TRIVIA · LONGEST QUESTION</div><div class="single-question-text" style="font-size:'+hostPreviewFont+'px">'+esc(hostPreviewQuestion)+'</div></div><div class="single-question-toolbar"><span>'+hostPreviewFont+' px</span><button onclick="adjustHostPreview(-2)" aria-label="Reduce font size">A−</button><button onclick="adjustHostPreview(2)" aria-label="Increase font size">A+</button><button onclick="previewFullscreen()">⛶ Full Screen</button></div></div>'
 }
 async function previewFullscreen(){try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'})}else if(document.documentElement.webkitRequestFullscreen){document.documentElement.webkitRequestFullscreen()}else{alert('This browser does not support website fullscreen. Try a desktop browser.') }}catch(e){alert('Fullscreen is not available in this browser. You can still view the question on this page.')}}
-function triviaTwoReminder(){return state.phase==='section'&&state.sectionRound===2?'<div class="trivia-two-note"><span>FOR THIS SECTION ONLY, DO NOT TYPE YOUR ANSWER.</span><span>SELECT YOUR OPTION FROM THE CHOICES PROVIDED.</span></div>':''}
+function triviaTwoReminder(){return state.phase==='section'&&Number(state.sectionRound)===2?'<div class="trivia-two-note" role="note" style="color:#c00000!important;background:#fff9f1!important;visibility:visible!important;opacity:1!important"><span style="color:#c00000!important">FOR THIS SECTION ONLY, DO NOT TYPE YOUR ANSWER.</span><span style="color:#c00000!important">SELECT YOUR OPTION FROM THE CHOICES PROVIDED.</span></div>':''}
 function hostFlashLabel(){
  if(!state)return '';
  const label=state.phase==='lobby'?'Christmas Quiz New':state.phase==='section'?'Christmas Trivia '+state.sectionRound:state.phase==='question'||state.phase==='results'?'QUESTION '+(state.index+1):'QUIZ COMPLETE';
