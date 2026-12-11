@@ -7,7 +7,7 @@ const allQuestions=JSON.parse(fs.readFileSync(path.join(__dirname,'questions.jso
 // Render the supplied Christmas border artwork from bundled base64 WebP parts.
 let christmasBackground=null;
 try{const encoded=['christmas-part0.b64','christmas-part1.b64','christmas-part2.b64'].map(f=>fs.readFileSync(path.join(__dirname,f),'utf8').trim()).join('');christmasBackground=Buffer.from(encoded,'base64')}catch(e){console.warn('Christmas background is not yet installed:',e.message)}
-// Full edition: all nine questions in each of the four Word Challenge categories.
+// Full edition: five selected questions in each of the four Christmas Quiz categories.
 const questions=allQuestions;
 function createGame(questions,capacity,testMode=false){
 const state={pin:String(crypto.randomInt(100000,1000000)),phase:'lobby',index:0,started:0,endsAt:null,duration:30,players:{},responses:{},scores:{A:0,B:0},teamNames:{A:'TEAM A',B:'TEAM B'},results:null};
@@ -98,7 +98,7 @@ else return send(res,400,{error:'Unknown action'});pushNow();return send(res,200
 return {state,questions,clients,snapshot,action,finish};
 }
 const mainGame=createGame(allQuestions,Math.max(100,Math.min(500,Number(process.env.MAX_PLAYERS)||200)),false);
-const testGame=createGame([allQuestions.find(q=>q.id===30&&q.round===4)],2,true);
+const testGame=createGame([{"id":30,"round":4,"type":"text","prompt":"What appears as a thin layer of ice crystals during cold weather, and also means to cover a cake with a sweet decorative coating.","words":[],"answer":"FROST","completed":[],"seconds":30,"choices":[]}],2,true);
 if(!testGame.questions[0])throw Error('Test question 30 missing');
 function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
 const christmasAudioFiles=new Set(["Background_Christmas_Starter_Track1.wav","Suspence_Christmas_Track2.wav","Suspence_Christmas_Track3.wav","Joy_Christmas_Track4.wav","Congratulatory_Track.wav"]);
@@ -128,7 +128,7 @@ http.createServer((req,res)=>{
  if(req.method!=='GET'||!allowed.has(filename))return send(res,404,{error:'Not found'});
  res.writeHead(200,{'Content-Type':filename.endsWith('.js')?'application/javascript':filename.endsWith('.css')?'text/css':filename.endsWith('.svg')?'image/svg+xml':filename.endsWith('.b64')?'text/plain':filename.endsWith('.mp3')?'audio/mpeg':'text/html','Cache-Control':'no-cache'});
  fs.createReadStream(path.join(__dirname,filename)).pipe(res);
-}).listen(PORT,'0.0.0.0',()=>console.log('The Christmas Quiz server on '+PORT));
+}).listen(PORT,'0.0.0.0',()=>console.log('Christmas Quiz New server on '+PORT));
 // Restore automatic answer reveal at timeout; host can still reveal early.
 setInterval(()=>{for(const game of [mainGame,testGame])if(game.state.phase==='question'&&Date.now()>=game.state.endsAt)game.finish()},250);
 setInterval(()=>{for(const game of [mainGame,testGame])for(const client of game.clients)try{client.write(': ping\n\n')}catch{game.clients.delete(client)}},15000);
