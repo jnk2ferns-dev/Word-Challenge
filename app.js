@@ -36,6 +36,7 @@ let audioContext=null,soundEnabled=false,lastTickKey='',victoryPlayedFor=null;
 const christmasTracks=["Background_Christmas_Starter_Track1.wav","Suspence_Christmas_Track2.wav","Suspence_Christmas_Track3.wav","Joy_Christmas_Track4.wav","Congratulatory_Track.wav"];
 const trackLoads=new Map();
 let activeMusic=null,musicGeneration=0,desiredMusicKey='',victorySource=null;
+let pendingMusicKey='',musicResumePending=false,musicRetryAt=0;
 function audioAllowed(){return view==='screen'||reviewMode}
 function loadChristmasTrack(filename){
  if(trackLoads.has(filename))return trackLoads.get(filename);
@@ -105,8 +106,8 @@ function scheduleChristmasLoop(music){
 function syncMusic(){
  if(!soundEnabled||!audioAllowed()||!audioContext)return;
  const wanted=desiredMusic(),key=wanted?.key||'';
- if(key===desiredMusicKey)return;
- desiredMusicKey=key;const generation=++musicGeneration;fadeStopMusic();
+ if(key===desiredMusicKey&&(pendingMusicKey===key||activeMusic?.key===key||!wanted))return;
+ desiredMusicKey=key;pendingMusicKey=key;const generation=++musicGeneration;fadeStopMusic(wanted&&!wanted.oneShot&&!wanted.starter&&!wanted.finale ? .12 : .45);
  if(!wanted)return;
  if(victorySource){try{victorySource.stop()}catch(e){}victorySource=null}victoryPlayedFor=null;
  loadChristmasTrack(wanted.file).then(buffer=>{
@@ -114,9 +115,9 @@ function syncMusic(){
   const ctx=audioContext,master=ctx.createGain(),output=ctx.createGain(),t=ctx.currentTime;
   output.gain.value=BACKGROUND_GAIN_MULTIPLIER;
   master.connect(output).connect(ctx.destination);master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel(),t+.3);
-  const music={buffer,master,output,next:t+.03,sources:new Set(),timer:null,starter:!!wanted.starter,finale:!!wanted.finale,oneShot:!!wanted.oneShot,started:false};activeMusic=music;scheduleChristmasLoop(music);
-  if(!music.oneShot)music.timer=setInterval(()=>scheduleChristmasLoop(music),100);
- }).catch(e=>{if(generation===musicGeneration){desiredMusicKey='';console.warn('Christmas soundtrack unavailable',e)}});
+  const music={key,buffer,master,output,next:t+.03,sources:new Set(),timer:null,starter:!!wanted.starter,finale:!!wanted.finale,oneShot:!!wanted.oneShot,started:false};activeMusic=music;pendingMusicKey='';scheduleChristmasLoop(music);
+  if(!music.oneShot)music.timer=setInterval(()=>{try{scheduleChristmasLoop(music)}catch(e){console.warn('Music scheduling failed',e);if(activeMusic===music){desiredMusicKey='';fadeStopMusic(.05);musicRetryAt=Date.now()+500}}},100);
+ }).catch(e=>{if(generation===musicGeneration){pendingMusicKey='';desiredMusicKey='';fadeStopMusic(.05);musicRetryAt=Date.now()+500;console.warn('Christmas soundtrack unavailable',e)}});
 }
 function note(freq,t,dur,gain=.035,type='sine'){
  if(!audioAllowed()||!soundEnabled||!audioContext||audioContext.state!=='running')return;
@@ -126,7 +127,7 @@ function note(freq,t,dur,gain=.035,type='sine'){
 function playVictoryOnce(){syncMusic()}
 function playCorrectAnswer(){syncMusic()}
 function startSuspense(){syncMusic()}
-function stopSuspense(){desiredMusicKey='';++musicGeneration;fadeStopMusic()}
+function stopSuspense(){desiredMusicKey='';pendingMusicKey='';++musicGeneration;fadeStopMusic()}
 function stopAllQuizAudio(){soundEnabled=false;stopSuspense();if(victorySource){try{victorySource.stop()}catch(e){}victorySource=null}if(audioContext)audioContext.suspend().catch(()=>{})}
 function playTick(sec){
  if(!audioAllowed()||!soundEnabled||!audioContext||sec<1||sec>10)return;
@@ -547,6 +548,16 @@ if(!reviewMode){
 // Use a frame-aligned visual clock on the presentation screen, with the
 // existing periodic clock for host and participant devices.
 setInterval(()=>{if(!audioAllowed())tick()},250);
+function maintainQuestionMusic(){
+ if(!soundEnabled||!audioAllowed()||!audioContext||state?.phase!=='question')return;
+ if(audioContext.state!=='running'){if(!musicResumePending){musicResumePending=true;audioContext.resume().catch(e=>console.warn('Audio resume failed',e)).finally(()=>{musicResumePending=false})}return;}
+ if(Date.now()<musicRetryAt)return;
+ const wanted=desiredMusic();if(!wanted)return;
+ if(activeMusic?.key===wanted.key&&activeMusic.sources.size===0&&activeMusic.started&&activeMusic.next>audioContext.currentTime+.8){activeMusic.next=audioContext.currentTime+.03;}
+ if(activeMusic?.key!==wanted.key&&pendingMusicKey!==wanted.key)syncMusic();
+}
+setInterval(maintainQuestionMusic,500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)maintainQuestionMusic()});
 function presentationClock(){if(audioAllowed())tick();requestAnimationFrame(presentationClock)}
 requestAnimationFrame(presentationClock);
 if(hostPreviewMode)render();
