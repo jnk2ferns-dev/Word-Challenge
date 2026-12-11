@@ -63,7 +63,7 @@ function desiredMusic(){
  return null;
 }
 function remainingSeconds(){return state?.phase==='question'&&state.endsAt?Math.max(0,Math.ceil((state.endsAt-Date.now())/1000)):Infinity}
-const BACKGROUND_GAIN_MULTIPLIER=1.10, COUNTDOWN_GAIN_MULTIPLIER=0.90;
+const BACKGROUND_GAIN_MULTIPLIER=1.21, COUNTDOWN_GAIN_MULTIPLIER=0.81;
 function musicLevel(){return state?.phase==='question'&&remainingSeconds()<=10?.35:1}
 function fadeStopMusic(seconds=.45){
  const music=activeMusic;activeMusic=null;
@@ -192,7 +192,7 @@ function questionPanel(q){return '<div class="question-track"><div class="ppt-pr
 function question(){const q=state.question;return '<div class="ppt-question '+(q.words?.length?'word-mode':'definition-mode')+'">'+banner(q.round)+questionPanel(q)+(q.words?.length?'<div class="ppt-words">'+q.words.map(w=>'<div class="ppt-hex">'+esc(w)+'</div>').join('')+'</div>':'')+'</div>'}
 function results(){const r=state.results,q=state.question;return '<div class="ppt-stage '+(q.words?.length?'word-slide':'definition-slide')+' '+(q.type==='choice'?'choice-slide ':'')+'category-'+q.round+' results-stage"><div class="ppt-question '+(q.words?.length?'word-mode':'definition-mode')+'">'+banner(q.round)+questionPanel(q)+(r.completed?.length?'<div class="ppt-words">'+r.completed.map(w=>'<div class="ppt-hex revealed '+(q.type==='choice'?(w===r.correct?'correct-choice':'incorrect-choice'):'')+'">'+esc(w)+'</div>').join('')+'</div>':'')+'</div>'+(q.round>=3?'<div class="ppt-answer '+(q.round===3?'answer-green':'answer-orange')+'">'+esc(r.correct)+'</div>':'')+'<div class="ppt-outcome">'+(r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':teamLabel(r.roundWinner)+' WINS THIS QUESTION!')+'</div><div class="ppt-fast">⚡ FASTEST CORRECT: '+(r.fast?esc(r.fast.name)+' ('+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s)':'No correct answer submitted')+'</div>'+scores()+'</div>'}
 function finale(){const a=state.scores.A,b=state.scores.B,w=a===b?'draw':a>b?'A':'B';const winners=w==='draw'?['A','B']:[w];const names=winners.map(t=>'<div class="winner-team"><div class="winner-team-name">'+teamLabel(t)+'</div><div class="winner-member-names">'+(state.players.filter(p=>p.team===t).map(p=>esc(p.name)).join(', ')||'')+'</div></div>').join('');return '<div class="ppt-stage finale-stage">'+confetti()+'<div class="ppt-ribbon"><div class="ribbon-rounded" aria-hidden="true"></div><div class="ribbon-caption"><span>Christmas Quiz New:</span><span>Quiz Complete!</span></div></div><h1 class="ppt-final">'+(w==='draw'?"IT'S A TIE! CONGRATULATIONS TO BOTH TEAMS!":'CONGRATULATIONS '+teamLabel(w)+'!')+'</h1><div class="winning-members">'+names+'</div><div class="final-tally"><div class="final-tally-title">FINAL SCORES</div><div class="final-tally-grid"><div class="final-tally-team final-a"><span>'+teamLabel('A')+'</span><strong>'+a+'</strong><small>POINTS</small></div><div class="final-tally-team final-b"><span>'+teamLabel('B')+'</span><strong>'+b+'</strong><small>POINTS</small></div></div></div></div>'}
-function sectionScreen(){return '<div class="ppt-stage opening-stage section-slide">'+triviaTwoReminder()+'<div class="title-hex"><span>Christmas Trivia - '+state.sectionRound+'</span></div></div>'}
+function sectionScreen(){return '<div class="ppt-stage opening-stage section-slide"><div class="title-hex"><span>Christmas Trivia - '+state.sectionRound+'</span></div>'+triviaTwoReminder()+'</div>'}
 function screen(){if(state.phase==='lobby')return '<div class="ppt-stage opening-stage intro-slide"><div class="title-hex"><span>Christmas Quiz New</span></div></div>';if(state.phase==='section')return sectionScreen();if(state.phase==='finished')return finale();if(state.phase==='results')return results();return '<div class="ppt-stage '+(state.question.words?.length?'word-slide':'definition-slide')+' '+(state.question.type==='choice'?'choice-slide':'')+'">'+question()+'<div class="ppt-count"><span class="timer" id="clock"></span></div>'+scores()+'</div>'}
 // Standalone font-size proof: identical host content/scoreboard geometry but no live actions.
 const hostPreviewMode=new URLSearchParams(location.search).get('preview')==='longest';
@@ -208,7 +208,7 @@ function triviaTwoReminder(){return state.phase==='section'&&Number(state.sectio
 function hostFlashLabel(){
  if(!state)return '';
  const label=state.phase==='lobby'?'Christmas Quiz New':state.phase==='section'?'Christmas Trivia '+state.sectionRound:state.phase==='question'||state.phase==='results'?'QUESTION '+(state.index+1):'QUIZ COMPLETE';
- return triviaTwoReminder()+'<div class="host-glow-shape '+(state.phase==='section'?'host-category-slide':'')+'"><span>'+esc(label)+'</span></div>';
+ return '<div class="host-glow-shape '+(state.phase==='section'?'host-category-slide':'')+'"><span>'+esc(label)+'</span></div>'+triviaTwoReminder();
 }
 function hostView(){
 if(hostPreviewMode)return hostFontPreview();
@@ -268,7 +268,7 @@ function participantSlide(q,revealed=false){
  </section>`;
 }
 function participantIntro(label){
- return `<section class="participant-preview participant-intro ${state.phase==='lobby'?'participant-opening':'participant-category'}">${triviaTwoReminder()}<div class="title-hex"><span>${esc(label)}</span>${animatedBorder(true)}</div></section>`;
+ return `<section class="participant-preview participant-intro ${state.phase==='lobby'?'participant-opening':'participant-category'}"><div class="title-hex"><span>${esc(label)}</span>${animatedBorder(true)}</div>${triviaTwoReminder()}</section>`;
 }
 function playerView(){
  const p=state.players.find(x=>x.id===playerId);
