@@ -63,7 +63,7 @@ function desiredMusic(){
  return null;
 }
 function remainingSeconds(){return state?.phase==='question'&&state.endsAt?Math.max(0,Math.ceil((state.endsAt-Date.now())/1000)):Infinity}
-const BACKGROUND_GAIN_MULTIPLIER=1.21, COUNTDOWN_GAIN_MULTIPLIER=0.81;
+const BACKGROUND_GAIN_MULTIPLIER=1.21, COUNTDOWN_GAIN_MULTIPLIER=0.729;
 function musicLevel(){return state?.phase==='question'&&remainingSeconds()<=10?.35:1}
 function fadeStopMusic(seconds=.45){
  const music=activeMusic;activeMusic=null;
