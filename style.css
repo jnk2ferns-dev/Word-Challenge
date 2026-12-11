@@ -1551,3 +1551,8 @@ body.player-mode .player-game .participant-preview.category-2>.ppt-answer.partic
  .view-host .host-active .host-controls button{padding:9px 12px;}
  .view-host .host-lobby>.demo-setup{flex:0 1 auto;min-height:0;overflow:auto;margin:0 auto;padding:6px;}
 }
+
+/* Host audio toggle fits in the existing responsive toolbar. */
+.host-topbar .host-audio-toggle{flex:0 0 auto;white-space:nowrap;font-size:13px;padding:9px 10px;border:1px solid #94b9a5;background:#f08b42;color:#17251c;}
+.host-topbar .host-audio-toggle.audio-on{background:#176f60;color:#fff;}
+@media(min-width:600px) and (max-width:1400px){.view-host .host-topbar .host-audio-toggle{padding:6px 8px;min-height:32px;}}
