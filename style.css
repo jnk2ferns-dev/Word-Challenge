@@ -1491,3 +1491,13 @@ body.screen-mode:not(.review-mode) .view-screen .finale-stage .ppt-final{top:30%
 
 body.player-mode .player-game .participant-preview.category-2 .question-copy{font-size:calc(clamp(11px,min(4.5vw,2.8dvh),21px) + 0pt)!important;}
 @media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .question-copy{font-size:calc(clamp(10px,2.9dvh,13px) + 0pt)!important;}}
+
+/* Trivia 2 New: +2pt from previous effective sizes, all views. */
+.ppt-stage.choice-slide .ppt-hex{font-size:clamp(13px,2.3vw,28px)!important;}
+.ppt-stage.choice-slide.results-stage .ppt-answer.answer-mcq{font-size:calc(clamp(16px,2vw,24px) + 1pt)!important;}
+.host-word-row.trivia-two-options span{font-size:clamp(16px,1.9vw,24px)!important;}
+.host-answer.trivia-two-answer{font-size:calc(clamp(30px,4.2vw,55px) + 1pt)!important;}
+body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:clamp(10px,min(3.3vw,2.5dvh),19px)!important;}
+body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) + 1pt)!important;}
+@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:clamp(9px,2.8dvh,12px)!important;}}
+.ppt-stage.section-slide>.trivia-two-note{position:absolute;left:50%;bottom:63%;transform:translateX(-50%);z-index:5;font-size:clamp(10px,1.8vw,24px);max-width:90%;}
