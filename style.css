@@ -1501,3 +1501,10 @@ body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size
 body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) + 1pt)!important;}
 @media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:clamp(9px,2.8dvh,12px)!important;}}
 .ppt-stage.section-slide>.trivia-two-note{position:absolute;left:50%;bottom:63%;transform:translateX(-50%);z-index:5;font-size:clamp(10px,1.8vw,24px);max-width:90%;}
+
+/* Explicit visible red Trivia 2 notice on every category introduction. */
+.trivia-two-note,.trivia-two-note>span{color:#c00000!important;visibility:visible!important;opacity:1!important;}
+.trivia-two-note{display:flex!important;flex-shrink:0!important;background:#fff9f1!important;line-height:1.25!important;font-weight:800!important;padding:8px 12px!important;box-sizing:border-box!important;}
+.ppt-stage.section-slide>.trivia-two-note{position:absolute!important;display:flex!important;top:19%!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:88%!important;z-index:100!important;font-size:clamp(12px,2vw,28px)!important;}
+body.player-mode .participant-preview.participant-intro>.trivia-two-note{position:relative!important;z-index:30!important;font-size:clamp(10px,2.5vw,18px)!important;max-width:96%!important;}
+.host-content>.trivia-two-note{position:relative!important;z-index:30!important;font-size:clamp(12px,1.6vw,20px)!important;}
