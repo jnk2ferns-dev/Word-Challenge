@@ -1520,3 +1520,34 @@ body.player-mode .participant-preview.participant-intro>.trivia-two-note{margin-
 body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(10px,min(3.3vw,2.5dvh),19px) + 3pt)!important;}
 body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) + 4pt)!important;}
 @media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(9px,2.8dvh,12px) + 3pt)!important;}}
+
+/* Host-only viewport layout: keep controls visible, scroll registration/content internally. */
+@media (min-width:600px) and (max-width:1400px) {
+ body:not(.player-mode):not(.screen-mode):not(.review-mode):not(.single-preview-mode):has(.host-console){
+  height:100vh;height:100dvh;min-height:0!important;display:flex;flex-direction:column;overflow:hidden;
+ }
+ body:has(.host-console)>header{flex:0 0 auto;padding:7px 14px;gap:6px;}
+ body:has(.host-console)>header nav button{padding:8px 12px;}
+ body:has(.host-console)>main{flex:1 1 0;min-height:0;width:100%;margin:0 auto;padding:6px 10px max(6px,env(safe-area-inset-bottom));overflow:hidden;}
+ body:has(.host-console) .view-host{height:100%;min-height:0;}
+ .view-host .host-console{height:100%!important;min-height:0!important;max-height:100%!important;gap:6px;overflow:hidden!important;}
+ .view-host .host-topbar{flex:0 0 auto;flex-wrap:wrap;gap:6px;min-height:0;padding:6px 9px;}
+ .view-host .host-topbar .host-info,.view-host .host-topbar a{padding:6px 8px;}
+ .view-host .host-lobby>.host-glow-shape{height:54px;min-height:54px;margin:0 auto;}
+ .view-host .host-lobby>.host-team-naming{flex:0 0 auto;width:min(100%,760px);max-width:none;margin:0 auto;padding:6px 10px;}
+ .view-host .host-lobby>.host-team-naming input{margin:0;padding:7px 9px;font-size:16px;}
+ .view-host .host-lobby>.host-registration{flex:1 1 0;min-height:0;max-height:none;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+ .view-host .host-registration h2{font-size:18px;margin:6px 0;}
+ .view-host .host-registration .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ .view-host .host-registration .player{padding:8px;}
+ .view-host .host-registration .player p{margin:5px 0;}
+ .view-host .host-registration .player button{padding:7px 12px;}
+ .view-host .host-lobby>.host-prestart{flex:0 0 auto;margin:0;padding:8px 10px;gap:8px;justify-content:center;}
+ .view-host .host-prestart input{padding:8px;width:75px;}
+ .view-host .host-prestart button{padding:10px 14px;}
+ .view-host .host-active .host-main{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1fr) minmax(150px,22%);gap:6px;overflow:hidden;}
+ .view-host .host-active .host-content,.view-host .host-active .host-sidebar{min-height:0;overflow:auto;justify-content:safe center;padding:8px;gap:8px;}
+ .view-host .host-active .host-controls{flex:0 0 auto;padding:7px;gap:6px;}
+ .view-host .host-active .host-controls button{padding:9px 12px;}
+ .view-host .host-lobby>.demo-setup{flex:0 1 auto;min-height:0;overflow:auto;margin:0 auto;padding:6px;}
+}
