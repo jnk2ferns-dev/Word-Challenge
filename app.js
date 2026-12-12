@@ -297,7 +297,21 @@ function playerView(){
  return `<div class="player-app player-game ${revealed?'player-results':'player-question'}">${head}<div class="participant-game-layout"><div class="participant-display">${bar}${participantSlide(q,revealed)}</div>${controls}</div></div>`;
 }
 function choose(i){if(state.phase!=='question'||submittedFor===state.index||submittingAnswer)return;selected=state.question.choices[i];document.querySelectorAll('.participant-pick').forEach((node,index)=>{node.classList.toggle('selected',index===i);node.setAttribute('aria-pressed',String(index===i))});const label=document.querySelector('.participant-selected strong');if(label)label.textContent=selected;const button=document.querySelector('.participant-entry .submit-button');if(button)button.disabled=false;}
-async function join(){try{const r=await api({op:'join',name:document.getElementById('name').value,phone:document.getElementById('phone')?.value||'',pin:state.pin});playerId=r.id;playerToken=r.token;localStorage.setItem('qm_player'+sessionSuffix,playerId);localStorage.setItem('qm_token'+sessionSuffix,playerToken);render()}catch(e){alert(e.message)}}
+let joiningQuiz=false;
+async function join(){
+ if(joiningQuiz)return;
+ const name=document.getElementById('name')?.value.trim()||'',phone=document.getElementById('phone')?.value||'',pin=state.pin;
+ const button=document.querySelector('.player-app .submit-button');
+ joiningQuiz=true;if(button){button.disabled=true;button.textContent='Joining…';}
+ try{
+  const r=await api({op:'join',name,phone,pin});
+  playerId=r.id;playerToken=r.token;
+  localStorage.setItem('qm_player'+sessionSuffix,playerId);localStorage.setItem('qm_token'+sessionSuffix,playerToken);
+  if(state.pin===pin&&!state.players.some(p=>p.id===playerId))state={...state,players:[...state.players,r.player||{id:playerId,name,team:null}]};
+  render();
+ }catch(e){alert(e.message);}
+ finally{joiningQuiz=false;if(button?.isConnected){button.disabled=false;button.textContent='Join quiz';}}
+}
 async function submitAnswer(){
  if(submittingAnswer||!state||state.phase!=='question'||submittedFor===state.index)return;
  // Read the latest value directly from the input: mobile Safari may not have
@@ -526,7 +540,7 @@ function applyQuizState(incoming){
  const preserveProjection=view==='screen'&&old&&old.phase===state.phase&&old.index===state.index&&old.sectionRound===state.sectionRound;
  const preserveHostQuestion=view==='host'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&old.endsAt===state.endsAt&&old.players.length===state.players.length&&document.getElementById('host-submission-count');
  const registrationPin=view==='player'&&document.getElementById('pin');
- if(registrationPin){registrationPin.value=state.pin;}
+ if(registrationPin&&!(playerToken&&state.players.some(p=>p.id===playerId))){registrationPin.value=state.pin;}
  else if(preserveHostQuestion){const count=document.getElementById('host-submission-count').querySelector('strong');if(count)count.textContent=(state.answered||0)+' / '+state.players.length;tick();}
  else if(!preserveTyping&&!preserveProjection)render();else tick();
  syncMusic();
