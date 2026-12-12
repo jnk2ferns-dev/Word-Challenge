@@ -1556,3 +1556,8 @@ body.player-mode .player-game .participant-preview.category-2>.ppt-answer.partic
 .host-topbar .host-audio-toggle{flex:0 0 auto;white-space:nowrap;font-size:13px;padding:9px 10px;border:1px solid #94b9a5;background:#f08b42;color:#17251c;}
 .host-topbar .host-audio-toggle.audio-on{background:#176f60;color:#fff;}
 @media(min-width:600px) and (max-width:1400px){.view-host .host-topbar .host-audio-toggle{padding:6px 8px;min-height:32px;}}
+
+/* Live host submission tally, independent of timer and question layout. */
+.host-submission-count{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#173e35;border:1px solid #94c8bb;border-radius:9px;padding:6px 14px;flex-shrink:0;color:#fff;}
+.host-submission-count strong{font-size:clamp(22px,3vw,36px);line-height:1.05;color:#ffdf85;font-variant-numeric:tabular-nums;}
+.host-submission-count span{font-size:11px;letter-spacing:.6px;font-weight:700;white-space:nowrap;}
