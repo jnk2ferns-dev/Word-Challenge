@@ -32,14 +32,14 @@ if(b.op==='join'){
   if(!player)return send(res,404,{error:'Ask the host to add your name before joining'});
   if(player.claimed)return send(res,409,{error:'This player is already connected on another device'});
   player.claimed=true;player.token=crypto.randomBytes(24).toString('hex');player.phone=phone||'test-device';
-  pushNow();return send(res,200,{id:player.id,token:player.token});
+  pushNow();return send(res,200,{id:player.id,token:player.token,player:safePlayer(player)});
  }
  if(!name||phone.length<7||phone.length>15||String(b.pin)!==state.pin)return send(res,400,{error:'Enter name, valid phone and game PIN'});
  if(state.phase!=='lobby')return send(res,409,{error:'Registration closed'});
  if(Object.values(state.players).some(p=>p.phone===phone))return send(res,409,{error:'Mobile number already registered'});
  if(Object.keys(state.players).length>=MAX_PLAYERS)return send(res,409,{error:'Registration is full ('+MAX_PLAYERS+' players)'});
  const id=crypto.randomUUID(),token=crypto.randomBytes(24).toString('hex');
- state.players[id]={id,token,name,phone,team:null};push();return send(res,200,{id,token});
+ state.players[id]={id,token,name,phone,team:null};pushNow();return send(res,200,{id,token,player:safePlayer(state.players[id])});
 }
 if(b.op==='answer'){const p=state.players[b.id];if(!p||p.token!==b.token||!p.team)return send(res,403,{error:'Invalid participant registration'});if(state.phase!=='question'||Date.now()>=state.endsAt)return send(res,409,{error:'Question closed'});if(state.responses[b.id])return send(res,409,{error:'Already answered'});const q=questions[state.index],answer=String(b.answer||'');if(q.type==='choice'&&!q.choices?.includes(answer))return send(res,400,{error:'Select an answer'});if(q.type!=='choice'&&!/^[a-zA-Z ]{1,75}$/.test(answer))return send(res,400,{error:'Letters and spaces only, max 75 characters'});state.responses[b.id]={answer,at:Date.now()};if(state.endsAt-Date.now()<=1000)pushNow();else push();return send(res,200,{ok:true})}
 if(b.hostKey!==HOST_KEY)return send(res,403,{error:'Incorrect host key'});
