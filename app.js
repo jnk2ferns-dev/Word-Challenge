@@ -212,6 +212,7 @@ function hostFlashLabel(){
  const label=state.phase==='lobby'?'Christmas Quiz New':state.phase==='section'?'Christmas Trivia '+state.sectionRound:state.phase==='question'||state.phase==='results'?'QUESTION '+(state.index+1):'QUIZ COMPLETE';
  return '<div class="host-glow-shape '+(state.phase==='section'?'host-category-slide':'')+'"><span>'+esc(label)+'</span></div>'+triviaTwoReminder();
 }
+function hostSubmissionCount(final=false){const total=state.players.length,answered=state.answered||0;return '<div class="host-submission-count" id="host-submission-count" aria-live="polite"><strong>'+answered+' / '+total+'</strong><span>'+(final?'FINAL ANSWERS RECEIVED':'PLAYERS SUBMITTED')+'</span></div>'}
 function hostView(){
 if(hostPreviewMode)return hostFontPreview();
 if(!hostKey)return '<div class="panel"><h2>Host login</h2><p>Enter the private host password set in Render.</p><input id="hostkey" type="password" placeholder="Host password"><button onclick="hostKey=document.getElementById(\'hostkey\').value;sessionStorage.setItem(\'qm_host\',hostKey);render()">Open dashboard</button></div>';
@@ -231,12 +232,12 @@ action='<button class="host-primary" onclick="host(\'next\')">Show Question '+(s
 }else if(state.phase==='question'){
 const q=state.question;
 title='Question '+(state.index+1)+' of '+state.total;
-content='<div class="host-question-label host-category-cue">'+esc(challengeLabel(q.round).replace(/^Christmas Trivia (\d+):/,'CHRISTMAS TRIVIA $1:').replace(/[“”]/g,'"'))+'</div><div class="host-question-text" data-fit-host="true">'+esc(q.prompt)+'</div>'+(q.words?.length?'<div class="host-word-row '+(q.round===2?'trivia-two-options':'')+'">'+q.words.map(w=>'<span>'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-answer-status"><span class="host-timer" id="clock"></span><span>'+state.answered+' / '+state.players.length+' answers received</span></div>';
+content='<div class="host-question-label host-category-cue">'+esc(challengeLabel(q.round).replace(/^Christmas Trivia (\d+):/,'CHRISTMAS TRIVIA $1:').replace(/[“”]/g,'"'))+'</div><div class="host-question-text" data-fit-host="true">'+esc(q.prompt)+'</div>'+(q.words?.length?'<div class="host-word-row '+(q.round===2?'trivia-two-options':'')+'">'+q.words.map(w=>'<span>'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-answer-status"><span class="host-timer" id="clock"></span>'+hostSubmissionCount()+'</div>';
 action='<button class="host-primary" onclick="host(\'reveal\')">Close Answers & Reveal Results</button>';
 }else if(state.phase==='results'){
 const r=state.results;
 title='Question '+(state.index+1)+' Results';
-content=(state.question?.round>=3?'<div class="host-answer-label">CORRECT ANSWER</div><div class="host-answer">'+esc(r.correct)+'</div>':'')+(r.completed?.length?'<div class="host-word-row '+(state.question?.round===2?'trivia-two-options':'')+'">'+r.completed.map(w=>'<span class="'+((state.question?.round===1||state.question?.round===2&&w===r.correct)?'host-correct-choice':'')+'">'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-result-winner">'+(r.roundWinner==='draw'?'ROUND DRAW':(teamLabel(r.roundWinner)+' WINS THIS QUESTION'))+'</div><div class="host-fastest">⚡ '+(r.fast?'Fastest: '+esc(r.fast.name)+' · '+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s':'No correct answers')+'</div><div class="host-round-points">This question: '+teamLabel('A')+' +'+r.round.A+' · '+teamLabel('B')+' +'+r.round.B+'</div>';
+content=hostSubmissionCount(true)+(state.question?.round>=3?'<div class="host-answer-label">CORRECT ANSWER</div><div class="host-answer">'+esc(r.correct)+'</div>':'')+(r.completed?.length?'<div class="host-word-row '+(state.question?.round===2?'trivia-two-options':'')+'">'+r.completed.map(w=>'<span class="'+((state.question?.round===1||state.question?.round===2&&w===r.correct)?'host-correct-choice':'')+'">'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-result-winner">'+(r.roundWinner==='draw'?'ROUND DRAW':(teamLabel(r.roundWinner)+' WINS THIS QUESTION'))+'</div><div class="host-fastest">⚡ '+(r.fast?'Fastest: '+esc(r.fast.name)+' · '+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s':'No correct answers')+'</div><div class="host-round-points">This question: '+teamLabel('A')+' +'+r.round.A+' · '+teamLabel('B')+' +'+r.round.B+'</div>';
 action='<button class="host-primary" onclick="host(\'next\')">'+(state.index+1===state.total?'Finish Quiz':'Next Question →')+'</button>';
 }else{
 title='Quiz Complete';
@@ -523,7 +524,9 @@ function applyQuizState(incoming){
  if(old?.index!==state.index){selected='';submittedFor=-1;submittingAnswer=false}
  const preserveTyping=view==='player'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&(!!document.getElementById('textanswer')||submittingAnswer);
  const preserveProjection=view==='screen'&&old&&old.phase===state.phase&&old.index===state.index&&old.sectionRound===state.sectionRound;
- if(!preserveTyping&&!preserveProjection)render();else tick();
+ const preserveHostQuestion=view==='host'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&old.endsAt===state.endsAt&&old.players.length===state.players.length&&document.getElementById('host-submission-count');
+ if(preserveHostQuestion){const count=document.getElementById('host-submission-count').querySelector('strong');if(count)count.textContent=(state.answered||0)+' / '+state.players.length;tick();}
+ else if(!preserveTyping&&!preserveProjection)render();else tick();
  syncMusic();
 }
 function showConnectionProblem(){
