@@ -5,15 +5,15 @@
     "type": "text",
     "prompt": "What is the word that comes after all three words below?",
     "words": [
-      "CANDY",
-      "DUMB",
-      "SUGAR"
+      "CANDLE",
+      "FIRE",
+      "STAR"
     ],
-    "answer": "CANE",
+    "answer": "LIGHT",
     "completed": [
-      "CANDY CANE",
-      "DUMBCANE",
-      "SUGARCANE"
+      "CANDLELIGHT",
+      "FIRELIGHT",
+      "STARLIGHT"
     ],
     "seconds": 30,
     "choices": []
@@ -24,15 +24,15 @@
     "type": "text",
     "prompt": "What is the word that comes after all three words below?",
     "words": [
-      "LAP",
-      "TOY",
-      "WONDER"
+      "CHEESE",
+      "FRUIT",
+      "PLUM"
     ],
-    "answer": "LAND",
+    "answer": "CAKE",
     "completed": [
-      "LAPLAND",
-      "TOYLAND",
-      "WONDERLAND"
+      "CHEESECAKE",
+      "FRUITCAKE",
+      "PLUMCAKE"
     ],
     "seconds": 30,
     "choices": []
@@ -43,15 +43,15 @@
     "type": "text",
     "prompt": "What is the word that comes after all three words below?",
     "words": [
-      "DRIP",
-      "SHOP",
-      "WRAP"
+      "CHEST",
+      "COCO",
+      "HAZEL"
     ],
-    "answer": "PING",
+    "answer": "NUT",
     "completed": [
-      "DRIPPING",
-      "SHOPPING",
-      "WRAPPING"
+      "CHESTNUT",
+      "COCONUT",
+      "HAZELNUT"
     ],
     "seconds": 30,
     "choices": []
@@ -62,15 +62,15 @@
     "type": "text",
     "prompt": "What is the word that comes after all three words below?",
     "words": [
-      "BIRTH",
-      "MID",
-      "WATCH"
+      "GLITTER",
+      "SNOW",
+      "WINTER"
     ],
-    "answer": "NIGHT",
+    "answer": "BALL",
     "completed": [
-      "BIRTHNIGHT",
-      "MIDNIGHT",
-      "WATCHNIGHT"
+      "GLITTERBALL",
+      "SNOWBALL",
+      "WINTERBALL"
     ],
     "seconds": 30,
     "choices": []
@@ -81,15 +81,15 @@
     "type": "text",
     "prompt": "What is the word that comes after all three words below?",
     "words": [
-      "BIRTH",
-      "MAN",
-      "OUT"
+      "CHRISTMAS",
+      "WINTER",
+      "YULE"
     ],
-    "answer": "DATE",
+    "answer": "TIDE",
     "completed": [
-      "BIRTHDATE",
-      "MANDATE",
-      "OUTDATE"
+      "CHRISTMASTIDE",
+      "WINTERTIDE",
+      "YULETIDE"
     ],
     "seconds": 30,
     "choices": []
@@ -98,124 +98,124 @@
     "id": 10,
     "round": 2,
     "type": "choice",
-    "prompt": "In North America, wild reindeer are usually called by what other name?",
+    "prompt": "Which of Santa's reindeer has a name that comes from an old word for 'lightning'?",
     "words": [
-      "CARIBOU",
-      "ELK",
-      "MOOSE"
+      "BLITZEN",
+      "COMET",
+      "DANCER"
     ],
-    "answer": "CARIBOU",
+    "answer": "BLITZEN",
     "completed": [
-      "CARIBOU",
-      "ELK",
-      "MOOSE"
+      "BLITZEN",
+      "COMET",
+      "DANCER"
     ],
     "seconds": 30,
     "choices": [
-      "CARIBOU",
-      "ELK",
-      "MOOSE"
+      "BLITZEN",
+      "COMET",
+      "DANCER"
     ]
   },
   {
     "id": 11,
     "round": 2,
     "type": "choice",
-    "prompt": "In the song 'Frosty the Snowman,' what do the children find that brings Frosty to life?",
+    "prompt": "In the carol 'Rudolph the Red-Nosed Reindeer,' what kind of weather makes Santa ask Rudolph to guide his sleigh?",
     "words": [
-      "A BUTTON NOSE",
-      "AN OLD SILK HAT",
-      "A RED SCARF"
+      "A BLIZZARD",
+      "FOG",
+      "HEAVY RAIN"
     ],
-    "answer": "AN OLD SILK HAT",
+    "answer": "FOG",
     "completed": [
-      "A BUTTON NOSE",
-      "AN OLD SILK HAT",
-      "A RED SCARF"
+      "A BLIZZARD",
+      "FOG",
+      "HEAVY RAIN"
     ],
     "seconds": 30,
     "choices": [
-      "A BUTTON NOSE",
-      "AN OLD SILK HAT",
-      "A RED SCARF"
+      "A BLIZZARD",
+      "FOG",
+      "HEAVY RAIN"
     ]
   },
   {
     "id": 13,
     "round": 2,
     "type": "choice",
-    "prompt": "In the song 'Jingle Bells,' how many horses pull the open sleigh?",
+    "prompt": "According to the Gospels of Matthew and Luke, in which town was Jesus born?",
     "words": [
-      "FOUR",
-      "ONE",
-      "TWO"
+      "BETHLEHEM",
+      "JERUSALEM",
+      "NAZARETH"
     ],
-    "answer": "ONE",
+    "answer": "BETHLEHEM",
     "completed": [
-      "FOUR",
-      "ONE",
-      "TWO"
+      "BETHLEHEM",
+      "JERUSALEM",
+      "NAZARETH"
     ],
     "seconds": 30,
     "choices": [
-      "FOUR",
-      "ONE",
-      "TWO"
+      "BETHLEHEM",
+      "JERUSALEM",
+      "NAZARETH"
     ]
   },
   {
     "id": 15,
     "round": 2,
     "type": "choice",
-    "prompt": "Which angel announced to Mary that God had chosen her to conceive and give birth to Jesus by the power of the Holy Spirit.?",
+    "prompt": "According to the Bible what mode of transportation does Mary and Joseph take to travel to Bethlehem?",
     "words": [
-      "GABRIEL",
-      "MICHAEL",
-      "RAPHAEL"
+      "CAMEL",
+      "DONKEY",
+      "IT DOES NOT STATE"
     ],
-    "answer": "GABRIEL",
+    "answer": "IT DOES NOT STATE",
     "completed": [
-      "GABRIEL",
-      "MICHAEL",
-      "RAPHAEL"
+      "CAMEL",
+      "DONKEY",
+      "IT DOES NOT STATE"
     ],
     "seconds": 30,
     "choices": [
-      "GABRIEL",
-      "MICHAEL",
-      "RAPHAEL"
+      "CAMEL",
+      "DONKEY",
+      "IT DOES NOT STATE"
     ]
   },
   {
     "id": 18,
     "round": 2,
     "type": "choice",
-    "prompt": "What did the wise men follow?",
+    "prompt": "How many reindeer does Santa famously have?",
     "words": [
-      "AN ANGEL",
-      "A CLOUD",
-      "A STAR"
+      "EIGHT",
+      "NINE",
+      "SEVEN"
     ],
-    "answer": "A STAR",
+    "answer": "NINE",
     "completed": [
-      "AN ANGEL",
-      "A CLOUD",
-      "A STAR"
+      "EIGHT",
+      "NINE",
+      "SEVEN"
     ],
     "seconds": 30,
     "choices": [
-      "AN ANGEL",
-      "A CLOUD",
-      "A STAR"
+      "EIGHT",
+      "NINE",
+      "SEVEN"
     ]
   },
   {
     "id": 19,
     "round": 3,
     "type": "text",
-    "prompt": "What does it mean to expect something before it happens—and sometimes prepare for it in advance?",
+    "prompt": "What do we call the act of transforming an ordinary space into something visually attractive using ornaments, lights and other embellishments?",
     "words": [],
-    "answer": "ANTICIPATE",
+    "answer": "DECORATE",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -224,9 +224,9 @@
     "id": 20,
     "round": 3,
     "type": "text",
-    "prompt": "What do you do when you share warm wishes and praise with someone for winning the ugly Christmas sweater contest?",
+    "prompt": "In Christian belief, what word describes taking on human form, as understood in the birth of Jesus Christ?",
     "words": [],
-    "answer": "CONGRATULATE",
+    "answer": "INCARNATE",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -235,9 +235,9 @@
     "id": 22,
     "round": 3,
     "type": "text",
-    "prompt": "What do we call it when we give toys, clothes, or money to help families in need have a merry Christmas without expecting anything back?",
+    "prompt": "What word means to mark a special occasion with festivities, gatherings or activities that express happiness and gratitude?",
     "words": [],
-    "answer": "DONATE",
+    "answer": "CELEBRATE",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -246,9 +246,9 @@
     "id": 24,
     "round": 3,
     "type": "text",
-    "prompt": "What is the word to light up homes, streets, and Christmas trees with twinkling lights and candles?",
+    "prompt": "What word describes people gathering together in one place, as worshippers might do for a Christmas service?",
     "words": [],
-    "answer": "ILLUMINATE",
+    "answer": "CONGREGATE",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -257,9 +257,9 @@
     "id": 25,
     "round": 3,
     "type": "text",
-    "prompt": "Which holiday action word means to lift up the festive spirit or take your Christmas celebration to a higher level?",
+    "prompt": "During the season of goodwill, what word describes responding to another person's kindness with a similar gesture?",
     "words": [],
-    "answer": "ELEVATE",
+    "answer": "RECIPROCATE",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -268,9 +268,9 @@
     "id": 28,
     "round": 4,
     "type": "text",
-    "prompt": "This is thin, sparkling strips or threads of metallic, plastic, or foil material used as festive decorations and it also describes superficial glamour or showiness that lacks real substance.",
+    "prompt": "This item is hung at Christmas to hold small gifts and is also an item with a close-fitting, knitted covering for the foot?",
     "words": [],
-    "answer": "TINSEL",
+    "answer": "STOCKING",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -279,9 +279,9 @@
     "id": 31,
     "round": 4,
     "type": "text",
-    "prompt": "This is a ring-shaped arrangement of flowers, leaves, twigs, or other materials used as a decoration or a symbol of honor and also means a coiling or spiral band of mist, steam, smoke, or clouds.",
+    "prompt": "What is a religious service celebrated at Christmas, and it can also refer to a large amount, lump, or group of people?",
     "words": [],
-    "answer": "WREATH",
+    "answer": "MASS",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -290,9 +290,9 @@
     "id": 32,
     "round": 4,
     "type": "text",
-    "prompt": "What is another word referred to the nativity - birth of Jesus other than Christmas and is also used as a person's name?",
+    "prompt": "This season comes before Christmas or can also mean the general arrival or beginning of something important.",
     "words": [],
-    "answer": "NOEL",
+    "answer": "ADVENT",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -301,9 +301,9 @@
     "id": 34,
     "round": 4,
     "type": "text",
-    "prompt": "An evergreen conifer with needle-like leaves bundled in clusters and woody cones and also means to ache for someone or something absent.",
+    "prompt": "This refers to a building associated with the Nativity story, and also means firmly fixed, steady, or unlikely to change.",
     "words": [],
-    "answer": "PINE",
+    "answer": "STABLE",
     "completed": [],
     "seconds": 30,
     "choices": []
@@ -312,9 +312,9 @@
     "id": 36,
     "round": 4,
     "type": "text",
-    "prompt": "This is an icy, rocky space object that orbits the Sun and often grows a glowing cloud and long tail when it gets close to the Sun and is also the name of one of Santa's reindeer",
+    "prompt": "This term has come to mean the entire nativity scene and also refers to grumble, whine, gripe or complain.",
     "words": [],
-    "answer": "COMET",
+    "answer": "CRIB",
     "completed": [],
     "seconds": 30,
     "choices": []
