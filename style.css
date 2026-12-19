@@ -1492,30 +1492,11 @@ body.screen-mode:not(.review-mode) .view-screen .finale-stage .ppt-final{top:30%
 body.player-mode .player-game .participant-preview.category-2 .question-copy{font-size:calc(clamp(11px,min(4.5vw,2.8dvh),21px) + 0pt)!important;}
 @media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .question-copy{font-size:calc(clamp(10px,2.9dvh,13px) + 0pt)!important;}}
 
-/* Trivia 4: use more of the hexagon and keep the approved font size.
-   The same centred text area is used on the question and answer slides. */
-.ppt-stage .ppt-prompt.trivia-four-prompt{
-  left:13%!important;width:74%!important;top:20.8%!important;height:28.4%!important;
-}
-.ppt-stage .ppt-prompt.trivia-four-prompt .question-copy{
-  width:80%!important;max-width:80%!important;line-height:1.15!important;text-wrap:balance!important;
-  overflow-wrap:normal!important;word-break:normal!important;
-}
-/* Keep the mobile question band flexible: let it grow rather than shrink text. */
-body.player-mode .player-game .participant-preview.category-4:not(.participant-revealed):not(:has(.participant-options)){
-  grid-template-rows:minmax(0,1fr) auto minmax(0,.75fr)!important;
-}
-body.player-mode .player-game .participant-preview.category-4.participant-revealed:not(:has(.participant-options)){
-  grid-template-rows:minmax(0,.9fr) auto minmax(0,.65fr) minmax(0,.55fr) minmax(0,.65fr) minmax(0,.7fr)!important;
-}
-body.player-mode .player-game .participant-preview.category-4>.participant-question-track{
-  height:auto!important;min-height:var(--stable-question-row)!important;max-height:none!important;
-}
-body.player-mode .player-game .participant-preview.category-4 .ppt-prompt{
-  height:auto!important;min-height:calc(var(--stable-question-row) - 19.333px)!important;
-  max-height:none!important;padding:14px 0!important;
-}
+/* Trivia 4: balance text within the existing, unchanged hexagon. */
+.ppt-stage .ppt-prompt.trivia-four-prompt .question-copy,
 body.player-mode .player-game .participant-preview.category-4 .question-copy{
-  width:80%!important;max-width:80%!important;max-height:none!important;
-  line-height:1.15!important;text-wrap:balance!important;overflow-wrap:normal!important;word-break:normal!important;
+  width:100%!important;max-width:100%!important;max-height:none!important;
+  text-align:center!important;white-space:normal!important;word-break:normal!important;
+  overflow-wrap:normal!important;
 }
+.trivia-four-line{display:block;white-space:nowrap;text-align:center;margin:0 auto;}
