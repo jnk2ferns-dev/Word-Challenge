@@ -147,6 +147,73 @@ function animateGlow(timestamp){
 }
 function startGlow(){if(!glowFrame&&typeof requestAnimationFrame==='function')glowFrame=requestAnimationFrame(animateGlow)}
 function questionFontSize(prompt){const len=String(prompt||'').length;return len>185?19:len>145?21:len>110?23:len>82?25:29}
+
+/* Wrap Trivia 4 at its current font size using the usable width of each
+   line of the original six-sided shape. Never resize the hex or the font. */
+function fitTriviaFourText(node,shape){
+ if(!node||!shape)return;
+ const raw=node.dataset.triviaFourText||(node.dataset.triviaFourText=node.textContent.trim());
+ node.style.removeProperty('line-height');node.style.removeProperty('letter-spacing');
+ node.style.removeProperty('overflow-y');node.style.removeProperty('max-height');node.style.removeProperty('width');
+ node.textContent=raw;
+ const style=getComputedStyle(node),size=parseFloat(style.fontSize),w=shape.clientWidth,h=shape.clientHeight;
+ if(!size||!w||!h)return;
+ const ctx=document.createElement('canvas').getContext('2d');
+ if(!ctx)return;
+ ctx.font=style.fontWeight+' '+size+'px '+style.fontFamily;
+ const words=raw.split(/\s+/),N=words.length;
+ let chosen=null;
+ // Prefer ordinary tracking and the normal line spacing; only tighten
+ // spacing when necessary for the longer questions on narrow screens.
+ outer:for(const tracking of [0,-.01,-.02,-.035,-.05]){
+  const widths=Array.from({length:N},(_,i)=>Array.from({length:N-i},(_,j)=>{
+   const t=words.slice(i,i+j+1).join(' ');
+   return ctx.measureText(t).width+Math.max(0,t.length-1)*tracking*size;
+  }));
+  for(const ratio of [1.08,1.04,1,.97,.94,.92]){
+   const lineHeight=size*ratio;
+   for(let count=1;count<=N&&count*lineHeight<=h-4;count++){
+    // The flat top and bottom are 80% of the shape width; middle is 100%.
+    const available=Array.from({length:count},(_,i)=>{
+     const distance=Math.abs(i-(count-1)/2)*lineHeight+size*.5;
+     const polygon=w*(1-.2*Math.min(1,distance/(h/2)))-8;
+     return Math.min(polygon,node.clientWidth-2);
+    });
+    const memo=new Map();
+    function find(line,start){
+     if(line===count)return start===N?{cost:0,lines:[]}:null;
+     if(N-start<count-line)return null;
+     const key=line+':'+start;if(memo.has(key))return memo.get(key);
+     let best=null;
+     for(let end=start+1;end<=N-(count-line-1);end++){
+      const measured=widths[start][end-start-1];
+      if(measured>available[line])break;
+      const rest=find(line+1,end);if(!rest)continue;
+      const cost=Math.pow((available[line]-measured)/available[line],2)+rest.cost;
+      if(!best||cost<best.cost)best={cost,lines:[words.slice(start,end).join(' '),...rest.lines]};
+     }
+     memo.set(key,best);return best;
+    }
+    const result=find(0,0);
+    if(result){chosen={lines:result.lines,lineHeight,tracking};break outer;}
+   }
+  }
+ }
+ if(chosen){
+  node.style.setProperty('line-height',chosen.lineHeight+'px','important');
+  node.style.setProperty('letter-spacing',chosen.tracking*size+'px','important');
+  const frag=document.createDocumentFragment();
+  chosen.lines.forEach((line,i)=>{if(i)frag.appendChild(document.createTextNode('\n'));const span=document.createElement('span');span.className='trivia-four-line';span.textContent=line;frag.appendChild(span)});
+  node.replaceChildren(frag);
+ }else{
+  // An exceptionally small viewport may not physically fit every word.
+  // Keep the original font and hexagon, and make the text readable by scrolling.
+  node.style.setProperty('line-height','1','important');
+  node.style.setProperty('width','80%','important');
+  node.style.setProperty('max-height',Math.max(1,h-8)+'px','important');
+  node.style.setProperty('overflow-y','auto','important');
+ }
+}
 function fitQuestionText(){
  // Fixed, consistent font on every question and answer slide. Scale only
  // with the overall stage (iPad, TV, laptop), never with question length.
@@ -158,6 +225,7 @@ function fitQuestionText(){
    n.style.fontSize=size.toFixed(2)+'px';
    n.style.lineHeight='1.08';
    n.style.textAlign='center';
+   const shape=n.closest('.trivia-four-prompt');if(shape)fitTriviaFourText(n,shape);
   });
  });
 }
@@ -440,7 +508,7 @@ function fitParticipantText(){
  };
  const question=panel.querySelector('.question-copy');
  const shape=panel.querySelector('.ppt-prompt');
- if(question&&shape){if(panel.classList.contains('category-4'))question.style.removeProperty('font-size');else reduce(question,Math.max(20,shape.clientHeight-9),9);}
+ if(question&&shape){if(panel.classList.contains('category-4')){question.style.removeProperty('font-size');fitTriviaFourText(question,shape);}else reduce(question,Math.max(20,shape.clientHeight-9),9);}
  panel.querySelectorAll('.ppt-hex').forEach(n=>reduce(n,n.clientHeight,9));
  // A single compound word must remain on one line inside its hexagon.
  // Measure the actual rendered label and reduce it rather than splitting
