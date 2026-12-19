@@ -1451,14 +1451,14 @@ body.player-mode .player-game .participant-preview.participant-revealed{min-heig
 body.player-mode .player-question .participant-entry{grid-column:1!important;grid-row:2!important;position:relative!important;top:auto!important;max-height:none!important;height:auto!important;overflow:visible!important;width:100%!important;box-sizing:border-box;}
 body.player-mode .player-question .participant-entry input{min-height:40px!important;}
 body.player-mode .player-question .participant-entry .submit-button{min-height:40px!important;}
-/* Trivia 2 only: reduce existing option typography a further point; reduce revealed correct answer by one point. */
-.ppt-stage.choice-slide .ppt-hex{font-size:calc(clamp(13px,2.3vw,28px) - 2pt)!important;}
-.ppt-stage.choice-slide.results-stage .ppt-answer.answer-mcq{font-size:calc(clamp(16px,2vw,24px) - 1pt)!important;}
-.host-word-row.trivia-two-options span{font-size:calc(clamp(16px,1.9vw,24px) - 2pt)!important;}
-.host-answer.trivia-two-answer{font-size:calc(clamp(30px,4.2vw,55px) - 1pt)!important;}
-body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(10px,min(3.3vw,2.5dvh),19px) - 2pt)!important;}
-body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) - 1pt)!important;}
-@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(9px,2.8dvh,12px) - 2pt)!important;}}
+/* Trivia 2 only: increase existing option and correct answer typography by 2pt. */
+.ppt-stage.choice-slide .ppt-hex{font-size:calc(clamp(13px,2.3vw,28px) + 0pt)!important;}
+.ppt-stage.choice-slide.results-stage .ppt-answer.answer-mcq{font-size:calc(clamp(16px,2vw,24px) + 1pt)!important;}
+.host-word-row.trivia-two-options span{font-size:calc(clamp(16px,1.9vw,24px) + 0pt)!important;}
+.host-answer.trivia-two-answer{font-size:calc(clamp(30px,4.2vw,55px) + 1pt)!important;}
+body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(10px,min(3.3vw,2.5dvh),19px) + 0pt)!important;}
+body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) + 1pt)!important;}
+@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(9px,2.8dvh,12px) + 0pt)!important;}}
 
 /* Match the category 1 intro fill across all devices. */
 .host-glow-shape.trivia-one-section::before{background:#E97132!important;}
