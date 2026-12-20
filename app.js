@@ -36,7 +36,8 @@ let audioContext=null,soundEnabled=false,lastTickKey='',victoryPlayedFor=null;
 const christmasTracks=["Background_Christmas_Starter_Track1.wav","Suspence_Christmas_Track2.wav","Suspence_Christmas_Track3.wav","Joy_Christmas_Track4.wav","Congratulatory_Track.wav"];
 const trackLoads=new Map();
 let activeMusic=null,musicGeneration=0,desiredMusicKey='',victorySource=null;
-function audioAllowed(){return view==='screen'||reviewMode}
+let pendingMusicKey='',musicResumePending=false,musicRetryAt=0;
+function audioAllowed(){return view==='screen'||reviewMode||(view==='host'&&!hostPreviewMode&&!!hostKey)}
 function loadChristmasTrack(filename){
  if(trackLoads.has(filename))return trackLoads.get(filename);
  const p=fetch('/'+encodeURIComponent(filename)).then(r=>{if(!r.ok)throw Error('Audio HTTP '+r.status+' '+filename);return r.arrayBuffer()}).then(b=>audioContext.decodeAudioData(b)).catch(e=>{trackLoads.delete(filename);throw e});
@@ -63,6 +64,7 @@ function desiredMusic(){
  return null;
 }
 function remainingSeconds(){return state?.phase==='question'&&state.endsAt?Math.max(0,Math.ceil((state.endsAt-Date.now())/1000)):Infinity}
+const BACKGROUND_GAIN_MULTIPLIER=1.21, COUNTDOWN_GAIN_MULTIPLIER=0.729;
 function musicLevel(){return state?.phase==='question'&&remainingSeconds()<=10?.35:1}
 function fadeStopMusic(seconds=.45){
  const music=activeMusic;activeMusic=null;
@@ -71,7 +73,7 @@ function fadeStopMusic(seconds=.45){
  const t=audioContext.currentTime;
  try{const g=music.master.gain;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}g.linearRampToValueAtTime(0,t+seconds)}catch(e){}
  for(const src of music.sources)try{src.stop(t+seconds+.04)}catch(e){}
- setTimeout(()=>{try{music.master.disconnect()}catch(e){}},Math.ceil((seconds+.1)*1000));
+ setTimeout(()=>{try{music.master.disconnect();music.output.disconnect()}catch(e){}},Math.ceil((seconds+.1)*1000));
 }
 function scheduleChristmasLoop(music){
  if(activeMusic!==music||!soundEnabled)return;
@@ -104,17 +106,18 @@ function scheduleChristmasLoop(music){
 function syncMusic(){
  if(!soundEnabled||!audioAllowed()||!audioContext)return;
  const wanted=desiredMusic(),key=wanted?.key||'';
- if(key===desiredMusicKey)return;
- desiredMusicKey=key;const generation=++musicGeneration;fadeStopMusic();
+ if(key===desiredMusicKey&&(pendingMusicKey===key||activeMusic?.key===key||!wanted))return;
+ desiredMusicKey=key;pendingMusicKey=key;const generation=++musicGeneration;fadeStopMusic(wanted&&!wanted.oneShot&&!wanted.starter&&!wanted.finale ? .12 : .45);
  if(!wanted)return;
  if(victorySource){try{victorySource.stop()}catch(e){}victorySource=null}victoryPlayedFor=null;
  loadChristmasTrack(wanted.file).then(buffer=>{
   if(generation!==musicGeneration||!soundEnabled||desiredMusic()?.key!==key)return;
-  const ctx=audioContext,master=ctx.createGain(),t=ctx.currentTime;
-  master.connect(ctx.destination);master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel(),t+.3);
-  const music={buffer,master,next:t+.03,sources:new Set(),timer:null,starter:!!wanted.starter,finale:!!wanted.finale,oneShot:!!wanted.oneShot,started:false};activeMusic=music;scheduleChristmasLoop(music);
-  if(!music.oneShot)music.timer=setInterval(()=>scheduleChristmasLoop(music),100);
- }).catch(e=>{if(generation===musicGeneration){desiredMusicKey='';console.warn('Christmas soundtrack unavailable',e)}});
+  const ctx=audioContext,master=ctx.createGain(),output=ctx.createGain(),t=ctx.currentTime;
+  output.gain.value=BACKGROUND_GAIN_MULTIPLIER;
+  master.connect(output).connect(ctx.destination);master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel(),t+.3);
+  const music={key,buffer,master,output,next:t+.03,sources:new Set(),timer:null,starter:!!wanted.starter,finale:!!wanted.finale,oneShot:!!wanted.oneShot,started:false};activeMusic=music;pendingMusicKey='';scheduleChristmasLoop(music);
+  if(!music.oneShot)music.timer=setInterval(()=>{try{scheduleChristmasLoop(music)}catch(e){console.warn('Music scheduling failed',e);if(activeMusic===music){desiredMusicKey='';fadeStopMusic(.05);musicRetryAt=Date.now()+500}}},100);
+ }).catch(e=>{if(generation===musicGeneration){pendingMusicKey='';desiredMusicKey='';fadeStopMusic(.05);musicRetryAt=Date.now()+500;console.warn('Christmas soundtrack unavailable',e)}});
 }
 function note(freq,t,dur,gain=.035,type='sine'){
  if(!audioAllowed()||!soundEnabled||!audioContext||audioContext.state!=='running')return;
@@ -124,15 +127,16 @@ function note(freq,t,dur,gain=.035,type='sine'){
 function playVictoryOnce(){syncMusic()}
 function playCorrectAnswer(){syncMusic()}
 function startSuspense(){syncMusic()}
-function stopSuspense(){desiredMusicKey='';++musicGeneration;fadeStopMusic()}
+function stopSuspense(){desiredMusicKey='';pendingMusicKey='';++musicGeneration;fadeStopMusic()}
 function stopAllQuizAudio(){soundEnabled=false;stopSuspense();if(victorySource){try{victorySource.stop()}catch(e){}victorySource=null}if(audioContext)audioContext.suspend().catch(()=>{})}
 function playTick(sec){
  if(!audioAllowed()||!soundEnabled||!audioContext||sec<1||sec>10)return;
  const t=audioContext.currentTime;
  if(activeMusic){const g=activeMusic.master.gain;g.cancelScheduledValues(t);g.setTargetAtTime(.35,t,.045)}
- note(880,t+.01,.15,.13,'triangle');
+ note(880,t+.01,.15,.13*COUNTDOWN_GAIN_MULTIPLIER,'triangle');
 }
 function soundControl(){return ''}
+function hostSoundControl(){return soundEnabled?'<button type="button" class="host-audio-toggle audio-on" onclick="stopAllQuizAudio();render()" aria-pressed="true">🔇 Mute Sound</button>':'<button type="button" class="host-audio-toggle" onclick="enableSound()" aria-pressed="false">🔊 Enable Sound</button>'}
 let glowId=0;
 function animatedBorder(mobile=false){const id='dotSoftGlow-'+(++glowId);return '<svg class="travel-outline'+(mobile?' participant-glow':'')+'" viewBox="0 0 1000 240" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="'+id+'"><stop offset="0%" stop-color="#f5fffa" stop-opacity=".98"/><stop offset="28%" stop-color="#c9fff4" stop-opacity=".83"/><stop offset="65%" stop-color="#a1f8e8" stop-opacity=".32"/><stop offset="100%" stop-color="#a1f8e8" stop-opacity="0"/></radialGradient></defs><path class="orbit-path" d="M100 3 L900 3 L997 120 L900 237 L100 237 L3 120 Z" fill="none" stroke="none"/><g class="orbit-dot"><circle r="26" fill="url(#'+id+')"/><circle r="5" fill="#f7fffb"/></g></svg>'}
 let glowFrame=0,glowStart=0;
@@ -147,7 +151,6 @@ function animateGlow(timestamp){
 }
 function startGlow(){if(!glowFrame&&typeof requestAnimationFrame==='function')glowFrame=requestAnimationFrame(animateGlow)}
 function questionFontSize(prompt){const len=String(prompt||'').length;return len>185?19:len>145?21:len>110?23:len>82?25:29}
-
 /* Wrap Trivia 4 at its current font size using the usable width of each
    line of the original six-sided shape. Never resize the hex or the font. */
 function fitTriviaFourText(node,shape){
@@ -252,14 +255,14 @@ function saveTeamNames(){
  host('teamNames',{names:{A,B}});
 }
 function scores(){return '<div class="ppt-scores">'+['A','B'].map(t=>'<div class="ppt-score team-'+t.toLowerCase()+' '+(state.results?.roundWinner===t?'highlight':'')+'"><span>'+teamLabel(t)+'</span><strong>'+state.scores[t]+'</strong><small>POINTS'+(state.results?' · +'+state.results.round[t]+' this question':'')+'</small>'+(state.results?.roundWinner===t?'<em>WINNER</em>':'')+'</div>').join('')+'</div>'}
-function banner(round){const label=challengeLabel(round);return '<div class="ppt-ribbon"><div class="ribbon-rounded" aria-hidden="true"></div><div class="ribbon-caption"><span>The Christmas Quiz:</span><span>'+label+'</span></div></div>'}
+function banner(round){const label=challengeLabel(round);return '<div class="ppt-ribbon"><div class="ribbon-rounded" aria-hidden="true"></div><div class="ribbon-caption"><span>Christmas Trivia:</span><span>'+label+'</span></div></div>'}
 function shapeOutline(option=false){return '<svg class="white-shape-outline" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true"><polygon points="'+(option?'160,2 840,2 998,120 840,238 160,238 2,120':'100,2 900,2 998,120 900,238 100,238 2,120')+'" fill="none" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>'}
 function questionPanel(q){return '<div class="question-track"><div class="ppt-prompt'+(q.round===4?' trivia-four-prompt':'')+'"><span class="question-copy" data-target-size="'+questionFontSize(q.prompt)+'">'+esc(q.prompt)+'</span></div></div>'}
 function question(){const q=state.question;return '<div class="ppt-question '+(q.words?.length?'word-mode':'definition-mode')+'">'+banner(q.round)+questionPanel(q)+(q.words?.length?'<div class="ppt-words">'+q.words.map(w=>'<div class="ppt-hex">'+esc(w)+'</div>').join('')+'</div>':'')+'</div>'}
 function results(){const r=state.results,q=state.question;return '<div class="ppt-stage '+(q.words?.length?'word-slide':'definition-slide')+' '+(q.type==='choice'?'choice-slide ':'')+'category-'+q.round+' results-stage"><div class="ppt-question '+(q.words?.length?'word-mode':'definition-mode')+'">'+banner(q.round)+questionPanel(q)+(r.completed?.length?'<div class="ppt-words">'+r.completed.map(w=>'<div class="ppt-hex revealed '+(q.type==='choice'?(w===r.correct?'correct-choice':'incorrect-choice'):'')+'">'+esc(w)+'</div>').join('')+'</div>':'')+'</div>'+(q.round>=3?'<div class="ppt-answer '+(q.round===3?'answer-green':'answer-orange')+'">'+esc(r.correct)+'</div>':'')+'<div class="ppt-outcome">'+(r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':teamLabel(r.roundWinner)+' WINS THIS QUESTION!')+'</div><div class="ppt-fast">⚡ FASTEST CORRECT: '+(r.fast?esc(r.fast.name)+' ('+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s)':'No correct answer submitted')+'</div>'+scores()+'</div>'}
-function finale(){const a=state.scores.A,b=state.scores.B,w=a===b?'draw':a>b?'A':'B';const winners=w==='draw'?['A','B']:[w];const names=winners.map(t=>'<div class="winner-team"><div class="winner-team-name">'+teamLabel(t)+'</div><div class="winner-member-names">'+(state.players.filter(p=>p.team===t).map(p=>esc(p.name)).join(', ')||'')+'</div></div>').join('');return '<div class="ppt-stage finale-stage">'+confetti()+'<div class="ppt-ribbon"><div class="ribbon-rounded" aria-hidden="true"></div><div class="ribbon-caption"><span>The Christmas Quiz:</span><span>Quiz Complete!</span></div></div><h1 class="ppt-final">'+(w==='draw'?"IT'S A TIE! CONGRATULATIONS TO BOTH TEAMS!":'CONGRATULATIONS '+teamLabel(w)+'!')+'</h1><div class="winning-members">'+names+'</div><div class="final-tally"><div class="final-tally-title">FINAL SCORES</div><div class="final-tally-grid"><div class="final-tally-team final-a"><span>'+teamLabel('A')+'</span><strong>'+a+'</strong><small>POINTS</small></div><div class="final-tally-team final-b"><span>'+teamLabel('B')+'</span><strong>'+b+'</strong><small>POINTS</small></div></div></div></div>'}
-function sectionScreen(){return '<div class="ppt-stage opening-stage section-slide"><div class="title-hex"><span>Christmas Trivia - '+state.sectionRound+'</span></div></div>'}
-function screen(){if(state.phase==='lobby')return '<div class="ppt-stage opening-stage intro-slide"><div class="title-hex"><span>The Christmas Quiz</span></div></div>';if(state.phase==='section')return sectionScreen();if(state.phase==='finished')return finale();if(state.phase==='results')return results();return '<div class="ppt-stage '+(state.question.words?.length?'word-slide':'definition-slide')+' '+(state.question.type==='choice'?'choice-slide':'')+'">'+question()+'<div class="ppt-count"><span class="timer" id="clock"></span></div>'+scores()+'</div>'}
+function finale(){const a=state.scores.A,b=state.scores.B,w=a===b?'draw':a>b?'A':'B';const winners=w==='draw'?['A','B']:[w];const names=winners.map(t=>'<div class="winner-team"><div class="winner-team-name">'+teamLabel(t)+'</div><div class="winner-member-names">'+(state.players.filter(p=>p.team===t).map(p=>esc(p.name)).join(', ')||'')+'</div></div>').join('');return '<div class="ppt-stage finale-stage">'+confetti()+'<div class="ppt-ribbon"><div class="ribbon-rounded" aria-hidden="true"></div><div class="ribbon-caption"><span>Christmas Trivia:</span><span>Quiz Complete!</span></div></div><h1 class="ppt-final">'+(w==='draw'?"IT'S A TIE! CONGRATULATIONS TO BOTH TEAMS!":'CONGRATULATIONS '+teamLabel(w)+'!')+'</h1><div class="winning-members">'+names+'</div><div class="final-tally"><div class="final-tally-title">FINAL SCORES</div><div class="final-tally-grid"><div class="final-tally-team final-a"><span>'+teamLabel('A')+'</span><strong>'+a+'</strong><small>POINTS</small></div><div class="final-tally-team final-b"><span>'+teamLabel('B')+'</span><strong>'+b+'</strong><small>POINTS</small></div></div></div></div>'}
+function sectionScreen(){return '<div class="ppt-stage opening-stage section-slide"><div class="title-hex"><span>Christmas Trivia - '+state.sectionRound+'</span></div>'+triviaTwoReminder()+'</div>'}
+function screen(){if(state.phase==='lobby')return '<div class="ppt-stage opening-stage intro-slide"><div class="title-hex"><span>Christmas Trivia</span></div></div>';if(state.phase==='section')return sectionScreen();if(state.phase==='finished')return finale();if(state.phase==='results')return results();return '<div class="ppt-stage '+(state.question.words?.length?'word-slide':'definition-slide')+' '+(state.question.type==='choice'?'choice-slide':'')+'">'+question()+'<div class="ppt-count"><span class="timer" id="clock"></span></div>'+scores()+'</div>'}
 // Standalone font-size proof: identical host content/scoreboard geometry but no live actions.
 const hostPreviewMode=new URLSearchParams(location.search).get('preview')==='longest';
 document.body.classList.toggle('single-preview-mode',hostPreviewMode);
@@ -270,22 +273,23 @@ function hostFontPreview(){
  return '<div class="single-question-preview"><div class="single-question-inner"><div class="single-question-category">CHRISTMAS TRIVIA · LONGEST QUESTION</div><div class="single-question-text" style="font-size:'+hostPreviewFont+'px">'+esc(hostPreviewQuestion)+'</div></div><div class="single-question-toolbar"><span>'+hostPreviewFont+' px</span><button onclick="adjustHostPreview(-2)" aria-label="Reduce font size">A−</button><button onclick="adjustHostPreview(2)" aria-label="Increase font size">A+</button><button onclick="previewFullscreen()">⛶ Full Screen</button></div></div>'
 }
 async function previewFullscreen(){try{if(document.fullscreenElement){await document.exitFullscreen()}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'})}else if(document.documentElement.webkitRequestFullscreen){document.documentElement.webkitRequestFullscreen()}else{alert('This browser does not support website fullscreen. Try a desktop browser.') }}catch(e){alert('Fullscreen is not available in this browser. You can still view the question on this page.')}}
-function triviaTwoReminder(){return state.phase==='section'&&state.sectionRound===2?'<div class="trivia-two-note"><span>FOR THIS SECTION ONLY, DO NOT TYPE YOUR ANSWER.</span><span>SELECT YOUR OPTION FROM THE CHOICES PROVIDED.</span></div>':''}
+function triviaTwoReminder(){return state.phase==='section'&&Number(state.sectionRound)===2?'<div class="trivia-two-note" role="note" style="color:#c00000!important;background:#fff9f1!important;visibility:visible!important;opacity:1!important"><span style="color:#c00000!important">FOR THIS SECTION ONLY, DO NOT TYPE YOUR ANSWER.</span><span style="color:#c00000!important">SELECT YOUR OPTION FROM THE CHOICES PROVIDED.</span></div>':''}
 function hostFlashLabel(){
  if(!state)return '';
- const label=state.phase==='lobby'?'The Christmas Quiz':state.phase==='section'?'Christmas Trivia '+state.sectionRound:state.phase==='question'||state.phase==='results'?'QUESTION '+(state.index+1):'QUIZ COMPLETE';
- return triviaTwoReminder()+'<div class="host-glow-shape '+(state.phase==='section'?'host-category-slide':'')+'"><span>'+esc(label)+'</span></div>';
+ const label=state.phase==='lobby'?'Christmas Trivia':state.phase==='section'?'Christmas Trivia '+state.sectionRound:state.phase==='question'||state.phase==='results'?'QUESTION '+(state.index+1):'QUIZ COMPLETE';
+ return '<div class="host-glow-shape '+(state.phase==='section'?'host-category-slide':'')+'"><span>'+esc(label)+'</span></div>'+triviaTwoReminder();
 }
+function hostSubmissionCount(final=false){const total=state.players.length,answered=state.answered||0;return '<div class="host-submission-count" id="host-submission-count" aria-live="polite"><strong>'+answered+' / '+total+'</strong><span>'+(final?'FINAL ANSWERS RECEIVED':'PLAYERS SUBMITTED')+'</span></div>'}
 function hostView(){
 if(hostPreviewMode)return hostFontPreview();
 if(!hostKey)return '<div class="panel"><h2>Host login</h2><p>Enter the private host password set in Render.</p><input id="hostkey" type="password" placeholder="Host password"><button onclick="hostKey=document.getElementById(\'hostkey\').value;sessionStorage.setItem(\'qm_host\',hostKey);render()">Open dashboard</button></div>';
 const active=state.phase!=='lobby';
 const header=active
-?'<div class="host-topbar"><div class="host-heading"><b>'+ (testMode?'ONE-QUESTION LIVE TEST':'HOST CONTROL') +'</b><small>Christmas Trivia '+state.sectionRound+' · '+(state.phase==='finished'?'Complete':'Question '+(state.index+1)+' / '+state.total)+'</small></div><span class="host-info">PIN <strong>'+state.pin+'</strong></span><span class="host-info">Players <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=review" target="_blank">Review All 78 Slides ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a></div>'
-:'<div class="host-topbar"><div class="host-heading"><b>HOST DASHBOARD</b><small>Registration and team assignments</small></div><span class="host-info">Game PIN <strong>'+state.pin+'</strong></span><span class="host-info">Registered <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=review" target="_blank">Review All 78 Slides ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a></div>';
+?'<div class="host-topbar"><div class="host-heading"><b>'+ (testMode?'ONE-QUESTION LIVE TEST':'HOST CONTROL') +'</b><small>Christmas Trivia '+state.sectionRound+' · '+(state.phase==='finished'?'Complete':'Question '+(state.index+1)+' / '+state.total)+'</small></div><span class="host-info">PIN <strong>'+state.pin+'</strong></span><span class="host-info">Players <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=review" target="_blank">Review All 78 Slides ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a>'+hostSoundControl()+'</div>'
+:'<div class="host-topbar"><div class="host-heading"><b>HOST DASHBOARD</b><small>Registration and team assignments</small></div><span class="host-info">Game PIN <strong>'+state.pin+'</strong></span><span class="host-info">Registered <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=review" target="_blank">Review All 78 Slides ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a>'+hostSoundControl()+'</div>';
 if(!active){
 const demoSetup=testMode?'<div class="demo-setup"><strong>Christmas Trivia 4 — Question 30</strong><span>Enter both player names below, one for each team. Each player then joins using the same name and Game PIN on their own device.</span><div class="test-manual-add"><input id="testPlayerA" maxlength="50" placeholder="Team A player name" aria-label="Team A player name"><button onclick="host(\'addTestPlayer\',{name:document.getElementById(\'testPlayerA\').value,team:\'A\'})">Add to Team A</button><input id="testPlayerB" maxlength="50" placeholder="Team B player name" aria-label="Team B player name"><button onclick="host(\'addTestPlayer\',{name:document.getElementById(\'testPlayerB\').value,team:\'B\'})">Add to Team B</button></div><a class="host-screen-link" href="/?view=player&test=1" target="_blank">Player registration ↗</a></div>':'';
-return '<div class="host-console host-lobby">'+header+hostFlashLabel()+demoSetup+teamNameEditor()+'<div class="host-registration"><h2>Assign Teams</h2><div class="players">'+state.players.map(p=>'<div class="player"><b>'+esc(p.name)+'</b><p>'+(p.team?teamLabel(p.team):'Unassigned')+'</p><button onclick="host(\'team\',{id:\''+p.id+'\',team:\'A\'})">'+teamLabel('A')+'</button> <button onclick="host(\'team\',{id:\''+p.id+'\',team:\'B\'})">'+teamLabel('B')+'</button></div>').join('')+'</div></div><div class="host-prestart"><label for="duration">Question timer</label><input id="duration" type="number" min="5" max="300" value="'+state.duration+'"><button class="secondary" onclick="host(\'duration\',{seconds:Number(document.getElementById(\'duration\').value)})">Save</button><button class="host-primary" onclick="host(\'start\')">Start Christmas Quiz</button></div></div>'
+return '<div class="host-console host-lobby">'+header+hostFlashLabel()+demoSetup+teamNameEditor()+'<div class="host-registration"><h2>Assign Teams</h2><div class="players">'+state.players.map(p=>'<div class="player"><b>'+esc(p.name)+'</b><p>'+(p.team?teamLabel(p.team):'Unassigned')+'</p><button onclick="host(\'team\',{id:\''+p.id+'\',team:\'A\'})">'+teamLabel('A')+'</button> <button onclick="host(\'team\',{id:\''+p.id+'\',team:\'B\'})">'+teamLabel('B')+'</button></div>').join('')+'</div></div><div class="host-prestart"><label for="duration">Question timer</label><input id="duration" type="number" min="5" max="300" value="'+state.duration+'"><button class="secondary" onclick="host(\'duration\',{seconds:Number(document.getElementById(\'duration\').value)})">Save</button><button class="host-primary" onclick="host(\'start\')">Start Christmas Trivia</button></div></div>'
 }
 let title='',content='',action='';
 if(state.phase==='section'){
@@ -295,12 +299,12 @@ action='<button class="host-primary" onclick="host(\'next\')">Show Question '+(s
 }else if(state.phase==='question'){
 const q=state.question;
 title='Question '+(state.index+1)+' of '+state.total;
-content='<div class="host-question-label host-category-cue">'+esc(challengeLabel(q.round).replace(/^Christmas Trivia (\d+):/,'CHRISTMAS TRIVIA $1:').replace(/[“”]/g,'"'))+'</div><div class="host-question-text" data-fit-host="true">'+esc(q.prompt)+'</div>'+(q.words?.length?'<div class="host-word-row '+(q.round===2?'trivia-two-options':'')+'">'+q.words.map(w=>'<span>'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-answer-status"><span class="host-timer" id="clock"></span><span>'+state.answered+' / '+state.players.length+' answers received</span></div>';
+content='<div class="host-question-label host-category-cue">'+esc(challengeLabel(q.round).replace(/^Christmas Trivia (\d+):/,'CHRISTMAS TRIVIA $1:').replace(/[“”]/g,'"'))+'</div><div class="host-question-text" data-fit-host="true">'+esc(q.prompt)+'</div>'+(q.words?.length?'<div class="host-word-row '+(q.round===2?'trivia-two-options':'')+'">'+q.words.map(w=>'<span>'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-answer-status"><span class="host-timer" id="clock"></span>'+hostSubmissionCount()+'</div>';
 action='<button class="host-primary" onclick="host(\'reveal\')">Close Answers & Reveal Results</button>';
 }else if(state.phase==='results'){
 const r=state.results;
 title='Question '+(state.index+1)+' Results';
-content=(state.question?.round>=3?'<div class="host-answer-label">CORRECT ANSWER</div><div class="host-answer">'+esc(r.correct)+'</div>':'')+(r.completed?.length?'<div class="host-word-row '+(state.question?.round===2?'trivia-two-options':'')+'">'+r.completed.map(w=>'<span class="'+((state.question?.round===1||state.question?.round===2&&w===r.correct)?'host-correct-choice':'')+'">'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-result-winner">'+(r.roundWinner==='draw'?'ROUND DRAW':(teamLabel(r.roundWinner)+' WINS THIS QUESTION'))+'</div><div class="host-fastest">⚡ '+(r.fast?'Fastest: '+esc(r.fast.name)+' · '+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s':'No correct answers')+'</div><div class="host-round-points">This question: '+teamLabel('A')+' +'+r.round.A+' · '+teamLabel('B')+' +'+r.round.B+'</div>';
+content=hostSubmissionCount(true)+(state.question?.round>=3?'<div class="host-answer-label">CORRECT ANSWER</div><div class="host-answer">'+esc(r.correct)+'</div>':'')+(r.completed?.length?'<div class="host-word-row '+(state.question?.round===2?'trivia-two-options':'')+'">'+r.completed.map(w=>'<span class="'+((state.question?.round===1||state.question?.round===2&&w===r.correct)?'host-correct-choice':'')+'">'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-result-winner">'+(r.roundWinner==='draw'?'ROUND DRAW':(teamLabel(r.roundWinner)+' WINS THIS QUESTION'))+'</div><div class="host-fastest">⚡ '+(r.fast?'Fastest: '+esc(r.fast.name)+' · '+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s':'No correct answers')+'</div><div class="host-round-points">This question: '+teamLabel('A')+' +'+r.round.A+' · '+teamLabel('B')+' +'+r.round.B+'</div>';
 action='<button class="host-primary" onclick="host(\'next\')">'+(state.index+1===state.total?'Finish Quiz':'Next Question →')+'</button>';
 }else{
 title='Quiz Complete';
@@ -311,7 +315,7 @@ const timerControl=['section','results'].includes(state.phase)?'<div class="host
 const reset='<button class="host-reset" onclick="if(confirm(\'Reset quiz and registered players?\')){host(\'reset\');localStorage.removeItem(\'qm_player\'+sessionSuffix);localStorage.removeItem(\'qm_token\'+sessionSuffix)}">Reset quiz</button>';
 return '<div class="host-console host-active">'+header+'<div class="host-main"><div class="host-content">'+hostFlashLabel()+'<h2>'+title+'</h2>'+content+'</div><aside class="host-sidebar"><div class="host-side-title">CUMULATIVE SCORES</div><div class="host-team-score host-team-a"><span>'+teamLabel('A')+'</span><strong>'+state.scores.A+'</strong></div><div class="host-team-score host-team-b"><span>'+teamLabel('B')+'</span><strong>'+state.scores.B+'</strong></div><div class="host-side-note">'+state.players.length+' registered players</div><details class="host-team-rename-details"><summary>Rename Teams</summary>'+teamNameEditor()+'</details></aside></div><div class="host-controls">'+timerControl+action+reset+'</div></div>'
 }
-function quizTitle(){return "The Christmas Quiz"}
+function quizTitle(){return "Christmas Trivia"}
 function participantSlide(q,revealed=false){
  const r=revealed?state.results:null;
  const values=revealed?(r?.completed||[]):(q.words||[]);
@@ -334,7 +338,7 @@ function participantSlide(q,revealed=false){
  </section>`;
 }
 function participantIntro(label){
- return `<section class="participant-preview participant-intro ${state.phase==='lobby'?'participant-opening':'participant-category'}">${triviaTwoReminder()}<div class="title-hex"><span>${esc(label)}</span>${animatedBorder(true)}</div></section>`;
+ return `<section class="participant-preview participant-intro ${state.phase==='lobby'?'participant-opening':'participant-category'}"><div class="title-hex"><span>${esc(label)}</span>${animatedBorder(true)}</div>${triviaTwoReminder()}</section>`;
 }
 function playerView(){
  const p=state.players.find(x=>x.id===playerId);
@@ -346,12 +350,12 @@ function playerView(){
  const head=`<div class="mobile-head"><div><small>${quizTitle().toUpperCase()}</small><strong>${esc(p.name)}</strong></div><span class="team-chip team-chip-${p.team||'waiting'}">${p.team?teamLabel(p.team):'Unassigned'}</span></div>`;
  if(state.phase==='lobby')return `<div class="player-app">${head}${participantIntro(quizTitle())}<div class="mobile-card centered"><h2>Ready to play?</h2><p>${p.team?'You are in '+teamLabel(p.team):'The Host will assign your team'}</p><p class="muted">Waiting for the Host to start.</p></div></div>`;
  if(state.phase==='section'){
-  const name=quizTitle()==='The Christmas Quiz'?'Christmas Trivia - '+state.sectionRound:'Word Challenge '+state.sectionRound;
+  const name=quizTitle()==='Christmas Trivia'?'Christmas Trivia - '+state.sectionRound:'Word Challenge '+state.sectionRound;
   return `<div class="player-app">${head}${participantIntro(name)}<div class="mobile-card centered"><p class="eyebrow">NEXT CATEGORY</p><p class="muted">The Host will begin the next question.</p></div></div>`;
  }
  if(state.phase==='finished')return `<div class="player-app player-finale">${finale()}</div>`;
  const q=state.question,revealed=state.phase==='results',done=submittedFor===state.index;
- const bar=`<div class="participant-timer-bar"><span>${quizTitle()==='The Christmas Quiz'?'Trivia':'Challenge'} ${q.round} · Question ${state.index+1} of ${state.total}</span>${revealed?'<span>ANSWER REVEALED</span>':'<span class="timer" id="clock"></span>'}</div>`;
+ const bar=`<div class="participant-timer-bar"><span>${quizTitle()==='Christmas Trivia'?'Trivia':'Challenge'} ${q.round} · Question ${state.index+1} of ${state.total}</span>${revealed?'<span>ANSWER REVEALED</span>':'<span class="timer" id="clock"></span>'}</div>`;
  let controls='';
  if(revealed)controls=''; // Results, fastest player and both scores now share the one visible presentation, with no redundant waiting panel.
  else if(done)controls=`<div class="mobile-card participant-entry"><div class="mobile-success">✓ Your answer has been submitted.</div><p class="muted">Waiting for the results.</p></div>`;
@@ -400,7 +404,7 @@ async function submitAnswer(){
 /* Independent, host-authenticated slide review. The live quiz is never started or changed. */
 let reviewQuestions=[],reviewSlides=[],reviewPosition=0,reviewError='',reviewLoading=false,reviewControlsHidden=false;
 function makeReviewSlides(questions){
- const slides=[{type:'intro',label:'Christmas Quiz opening'}];
+ const slides=[{type:'intro',label:'Christmas Trivia opening'}];
  for(let round=1;round<=4;round++){
   slides.push({type:'section',round,label:'Christmas Trivia '+round});
   for(const q of questions.filter(q=>q.round===round)){
@@ -415,7 +419,7 @@ function reviewStateFor(slide){
  const q=slide.question||reviewQuestions.find(x=>x.round===slide.round)||reviewQuestions[0];
  const phase=slide.type==='intro'?'lobby':slide.type==='section'?'section':slide.type==='question'?'question':slide.type==='answer'?'results':'finished';
  const now=Date.now();
- return {pin:'REVIEW',phase,index:q.id-1,sectionRound:slide.round||q.round,total:reviewQuestions.length,
+ return {pin:'REVIEW',phase,index:reviewQuestions.findIndex(x=>x.id===q.id),sectionRound:slide.round||q.round,total:reviewQuestions.length,
  question:q,duration:q.seconds||30,started:now,endsAt:phase==='question'?now+(q.seconds||30)*1000:null,
  players:[],answered:0,capacity:200,scores:{A:0,B:0},
  results:phase==='results'?{correct:q.answer,completed:q.completed||[],round:{A:0,B:0},roundWinner:'draw',fast:null}:null};
@@ -469,8 +473,8 @@ function reviewSlideHTML(slide){
 }
 function renderReview(){
  if(!reviewSlides.length){
-  let message=reviewLoading?'<p>Loading all Christmas Quiz slides...</p>':reviewError?'<p class="review-error">'+esc(reviewError)+'</p>':'<p>Enter the Christmas Quiz Host password to review all questions and answers without running a game.</p>';
-  el.innerHTML='<div class="review-access"><div class="review-access-card"><h1>The Christmas Quiz</h1><h2>Presentation Review</h2>'+message
+  let message=reviewLoading?'<p>Loading all Christmas Trivia slides...</p>':reviewError?'<p class="review-error">'+esc(reviewError)+'</p>':'<p>Enter the Christmas Trivia Host password to review all questions and answers without running a game.</p>';
+  el.innerHTML='<div class="review-access"><div class="review-access-card"><h1>Christmas Trivia</h1><h2>Presentation Review</h2>'+message
    +(reviewLoading?'':'<form onsubmit="event.preventDefault();reviewLogin()"><input type="password" id="reviewKey" placeholder="Host password" aria-label="Host password" autocomplete="current-password"><button type="submit">Open Slide Review</button></form>')
    +'<p class="muted">This review does not register players, start the live quiz or change scores.</p></div></div>';
   return;
@@ -601,8 +605,10 @@ function applyQuizState(incoming){
  if(old?.index!==state.index){selected='';submittedFor=-1;submittingAnswer=false}
  const preserveTyping=view==='player'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&(!!document.getElementById('textanswer')||submittingAnswer);
  const preserveProjection=view==='screen'&&old&&old.phase===state.phase&&old.index===state.index&&old.sectionRound===state.sectionRound;
+ const preserveHostQuestion=view==='host'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&old.endsAt===state.endsAt&&old.players.length===state.players.length&&document.getElementById('host-submission-count');
  const registrationPin=view==='player'&&document.getElementById('pin');
  if(registrationPin&&!(playerToken&&state.players.some(p=>p.id===playerId))){registrationPin.value=state.pin;}
+ else if(preserveHostQuestion){const count=document.getElementById('host-submission-count').querySelector('strong');if(count)count.textContent=(state.answered||0)+' / '+state.players.length;tick();}
  else if(!preserveTyping&&!preserveProjection)render();else tick();
  syncMusic();
 }
@@ -628,7 +634,17 @@ if(!reviewMode){
 }
 // Use a frame-aligned visual clock on the presentation screen, with the
 // existing periodic clock for host and participant devices.
-setInterval(()=>{if(!audioAllowed())tick()},250);
+setInterval(()=>{if(view==='host'||!audioAllowed())tick()},250);
+function maintainQuestionMusic(){
+ if(!soundEnabled||!audioAllowed()||!audioContext||state?.phase!=='question')return;
+ if(audioContext.state!=='running'){if(!musicResumePending){musicResumePending=true;audioContext.resume().catch(e=>console.warn('Audio resume failed',e)).finally(()=>{musicResumePending=false})}return;}
+ if(Date.now()<musicRetryAt)return;
+ const wanted=desiredMusic();if(!wanted)return;
+ if(activeMusic?.key===wanted.key&&activeMusic.sources.size===0&&activeMusic.started&&activeMusic.next>audioContext.currentTime+.8){activeMusic.next=audioContext.currentTime+.03;}
+ if(activeMusic?.key!==wanted.key&&pendingMusicKey!==wanted.key)syncMusic();
+}
+setInterval(maintainQuestionMusic,500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)maintainQuestionMusic()});
 function presentationClock(){if(audioAllowed())tick();requestAnimationFrame(presentationClock)}
 requestAnimationFrame(presentationClock);
 if(hostPreviewMode)render();
