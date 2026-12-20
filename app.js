@@ -337,7 +337,7 @@ function participantSlide(q,revealed=false){
   ${q.round>=3?`<div class="ppt-answer participant-answer ${answerClass}">${esc(r.correct)}</div>`:''}
   <div class="ppt-outcome participant-outcome">${r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':teamLabel(r.roundWinner)+' WINS THIS QUESTION!'}</div>
   <div class="ppt-fast participant-fast">⚡ FASTEST CORRECT: ${r.fast?esc(r.fast.name)+' ('+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s)':'No correct answer submitted'}</div>`:'';
- const scores=`<div class="participant-scoreboard">${['A','B'].map(t=>`<div class="participant-score team-${t.toLowerCase()} "><span>${teamLabel(t)}</span><strong>${state.scores[t]}</strong>${revealed?`<small>+${r.round[t]} this question</small>`:''}</div>`).join('')}</div>`;
+ const scores=`<div class="participant-scoreboard">${['A','B'].map(t=>`<div class="participant-score team-${t.toLowerCase()} ${revealed&&r?.roundWinner===t?'highlight':''}"><span>${teamLabel(t)}</span><strong>${state.scores[t]}</strong>${revealed?`<small>+${r.round[t]} this question</small>`:''}</div>`).join('')}</div>`;
  return `<section class="participant-preview ${revealed?'participant-revealed':''} category-${q.round}">
   ${banner(q.round)}
   <div class="participant-question-track"><div class="ppt-prompt"><span class="question-copy">${esc(q.prompt)}</span>${animatedBorder(true)}</div></div>
