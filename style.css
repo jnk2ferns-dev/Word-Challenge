@@ -1570,3 +1570,40 @@ body.player-mode .player-game .participant-preview.category-2>.ppt-answer.partic
 }
 /* Big Screen and its slide review: bold MCQ options and answer reveals. */
 .ppt-stage.choice-slide .ppt-hex,.ppt-stage.choice-slide .ppt-answer.answer-mcq{font-weight:700!important;}
+
+/* Answer reveal: explicit bold weight for all four categories, including mobile Safari.
+   Preserve existing font sizes and the dimensions of the hexagons. */
+.ppt-stage.results-stage .ppt-hex.revealed,
+.ppt-stage.results-stage .ppt-answer,
+body.player-mode .player-game .participant-preview.participant-revealed .ppt-hex.revealed,
+body.player-mode .player-game .participant-preview.participant-revealed .ppt-hex.revealed .participant-option-label,
+body.player-mode .player-game .participant-preview.participant-revealed .ppt-answer.participant-answer {
+ font-weight:700!important;
+}
+/* Final winning team: solid yellow rectangular outline. Flash the entire coloured
+   score box (not the border); keep text legible and the original team colour. */
+.final-tally-team.final-a.final-winner-flash,
+.host-team-score.host-team-a.final-winner-flash {
+ --final-present:#1744bc; --final-flash:#081b52;
+}
+.final-tally-team.final-b.final-winner-flash,
+.host-team-score.host-team-b.final-winner-flash {
+ --final-present:#c72b2b; --final-flash:#521010;
+}
+.final-tally-team.final-winner-flash,
+.host-team-score.final-winner-flash {
+ border:3px solid #ffe45a!important;
+ outline:3px solid #ffe45a!important;
+ outline-offset:-3px!important;
+ animation:final-winner-flash 1.2s steps(1,end) infinite!important;
+ -webkit-animation:final-winner-flash 1.2s steps(1,end) infinite!important;
+}
+@keyframes final-winner-flash {
+ 0%,100% { background-color:var(--final-present); }
+ 50% { background-color:var(--final-flash); }
+}
+@media(prefers-reduced-motion:reduce){
+ .final-tally-team.final-winner-flash,.host-team-score.final-winner-flash{
+  animation:none!important;-webkit-animation:none!important;
+ }
+}
