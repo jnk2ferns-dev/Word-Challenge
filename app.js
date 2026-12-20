@@ -340,9 +340,9 @@ function playerView(){
  const p=state.players.find(x=>x.id===playerId);
  if(!p||!playerToken)return `<div class="player-app"><div class="mobile-card"><p class="eyebrow">${quizTitle().toUpperCase()}</p><h2>${testMode?'Join the one-question test':'Join the game'}</h2>
   <label for="name">Your name</label><input id="name" maxlength="50" placeholder="${testMode?'Exactly as entered by Host':'Full name'}">
-  ${testMode?'':`<label for="phone">Mobile number</label><input id="phone" inputmode="tel" placeholder="Use a test number">`}
-  <label for="pin">Game PIN</label><input id="pin" inputmode="numeric" maxlength="6" placeholder="6-digit PIN">
-  <button class="submit-button" onclick="join()">Join quiz</button><p class="muted">${testMode?'The Host must add your name first. Enter the same spelling and PIN shown on the Host screen.':'For testing, use a test number rather than your real mobile number.'}</p></div></div>`;
+  ${testMode?'':`<label for="phone">Mobile number</label><input id="phone" inputmode="tel" placeholder="Your mobile number" autocomplete="tel">`}
+  <label for="pin">Game PIN</label><input id="pin" inputmode="numeric" maxlength="6" value="${esc(state.pin)}" readonly aria-readonly="true">
+  <button class="submit-button" onclick="join()">Join quiz</button><p class="muted">${testMode?'The Host must add your name first. Enter the same spelling as on the Host screen. The Game PIN is automatic.':'Enter your name and mobile number. The Game PIN is filled in automatically.'}</p></div></div>`;
  const head=`<div class="mobile-head"><div><small>${quizTitle().toUpperCase()}</small><strong>${esc(p.name)}</strong></div><span class="team-chip team-chip-${p.team||'waiting'}">${p.team?teamLabel(p.team):'Unassigned'}</span></div>`;
  if(state.phase==='lobby')return `<div class="player-app">${head}${participantIntro(quizTitle())}<div class="mobile-card centered"><h2>Ready to play?</h2><p>${p.team?'You are in '+teamLabel(p.team):'The Host will assign your team'}</p><p class="muted">Waiting for the Host to start.</p></div></div>`;
  if(state.phase==='section'){
@@ -360,7 +360,21 @@ function playerView(){
  return `<div class="player-app player-game ${revealed?'player-results':'player-question'}">${head}<div class="participant-game-layout"><div class="participant-display">${bar}${participantSlide(q,revealed)}</div>${controls}</div></div>`;
 }
 function choose(i){if(state.phase!=='question'||submittedFor===state.index||submittingAnswer)return;selected=state.question.choices[i];document.querySelectorAll('.participant-pick').forEach((node,index)=>{node.classList.toggle('selected',index===i);node.setAttribute('aria-pressed',String(index===i))});const label=document.querySelector('.participant-selected strong');if(label)label.textContent=selected;const button=document.querySelector('.participant-entry .submit-button');if(button)button.disabled=false;}
-async function join(){try{const r=await api({op:'join',name:document.getElementById('name').value,phone:document.getElementById('phone')?.value||'',pin:document.getElementById('pin').value});playerId=r.id;playerToken=r.token;localStorage.setItem('qm_player'+sessionSuffix,playerId);localStorage.setItem('qm_token'+sessionSuffix,playerToken);render()}catch(e){alert(e.message)}}
+let joiningQuiz=false;
+async function join(){
+ if(joiningQuiz)return;
+ const name=document.getElementById('name')?.value.trim()||'',phone=document.getElementById('phone')?.value||'',pin=state.pin;
+ const button=document.querySelector('.player-app .submit-button');
+ joiningQuiz=true;if(button){button.disabled=true;button.textContent='Joining…';}
+ try{
+  const r=await api({op:'join',name,phone,pin});
+  playerId=r.id;playerToken=r.token;
+  localStorage.setItem('qm_player'+sessionSuffix,playerId);localStorage.setItem('qm_token'+sessionSuffix,playerToken);
+  if(state.pin===pin&&!state.players.some(p=>p.id===playerId))state={...state,players:[...state.players,r.player||{id:playerId,name,team:null}]};
+  render();
+ }catch(e){alert(e.message);}
+ finally{joiningQuiz=false;if(button?.isConnected){button.disabled=false;button.textContent='Join quiz';}}
+}
 async function submitAnswer(){
  if(submittingAnswer||!state||state.phase!=='question'||submittedFor===state.index)return;
  // Read the latest value directly from the input: mobile Safari may not have
@@ -587,7 +601,9 @@ function applyQuizState(incoming){
  if(old?.index!==state.index){selected='';submittedFor=-1;submittingAnswer=false}
  const preserveTyping=view==='player'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&(!!document.getElementById('textanswer')||submittingAnswer);
  const preserveProjection=view==='screen'&&old&&old.phase===state.phase&&old.index===state.index&&old.sectionRound===state.sectionRound;
- if(!preserveTyping&&!preserveProjection)render();else tick();
+ const registrationPin=view==='player'&&document.getElementById('pin');
+ if(registrationPin&&!(playerToken&&state.players.some(p=>p.id===playerId))){registrationPin.value=state.pin;}
+ else if(!preserveTyping&&!preserveProjection)render();else tick();
  syncMusic();
 }
 function showConnectionProblem(){
