@@ -192,7 +192,8 @@ function fitTriviaFourText(node,shape){
       const measured=widths[start][end-start-1];
       if(measured>available[line])break;
       const rest=find(line+1,end);if(!rest)continue;
-      const cost=Math.pow((available[line]-measured)/available[line],2)+rest.cost;
+      const orphanPenalty=(count>1&&end-start===1)?(line===count-1 ? .28 : .12):0;
+      const cost=Math.pow((available[line]-measured)/available[line],2)+orphanPenalty+rest.cost;
       if(!best||cost<best.cost)best={cost,lines:[words.slice(start,end).join(' '),...rest.lines]};
      }
      memo.set(key,best);return best;
@@ -225,7 +226,8 @@ function fitQuestionText(){
   const scale=Math.max(.1,stage.clientWidth/1100);
   const size=31*scale;
   stage.querySelectorAll('.question-copy').forEach(n=>{
-   n.style.fontSize=size.toFixed(2)+'px';
+   const triviaFour=!!n.closest('.trivia-four-prompt');
+   n.style.fontSize=(triviaFour?Math.max(1,size-4/3):size).toFixed(2)+'px';
    n.style.lineHeight='1.08';
    n.style.textAlign='center';
    const shape=n.closest('.trivia-four-prompt');if(shape)fitTriviaFourText(n,shape);
@@ -233,7 +235,7 @@ function fitQuestionText(){
  });
 }
 function fitRibbonCaptions(){document.querySelectorAll('.ribbon-caption span').forEach(n=>n.style.removeProperty('transform'))}
-function fitHostQuestion(){document.querySelectorAll('[data-fit-host]').forEach(n=>{let size=testMode?56:48;n.style.fontSize=size+'px';const parent=n.closest('.host-content');const allowance=parent?Math.max(105,parent.clientHeight*.52):280;while(size>22&&(n.scrollHeight>allowance||n.scrollWidth>n.clientWidth+2)){size-=2;n.style.fontSize=size+'px'}})}
+function fitHostQuestion(){document.querySelectorAll('[data-fit-host]').forEach(n=>{let size=testMode?56:48;n.style.fontSize=size+'px';const parent=n.closest('.host-content');const allowance=parent?Math.max(105,parent.clientHeight*.52):280;while(size>22&&(n.scrollHeight>allowance||n.scrollWidth>n.clientWidth+2)){size-=2;n.style.fontSize=size+'px'}if(n.dataset.questionRound==='4')n.style.fontSize=Math.max(1,size-4/3).toFixed(2)+'px'})}
 function confetti(){let pieces='';const colors=['#f1792c','#fff','#ffd54b','#086b59','#ed3434','#1878ff'];for(let i=0;i<76;i++){const x=(i*37.37)%100,delay=((i*13)%35)/10,duration=3+((i*7)%24)/10;pieces+='<i style="--x:'+x+'%;--delay:'+delay+'s;--speed:'+duration+'s;--c:'+colors[i%colors.length]+';--spin:'+(i%2?'720deg':'-540deg')+'"></i>'}return '<div class="confetti" aria-hidden="true">'+pieces+'</div>'}
 function challengeLabel(r){
  const labels={
@@ -280,6 +282,11 @@ function hostFlashLabel(){
  return '<div class="host-glow-shape '+(state.phase==='section'?'host-category-slide':'')+'"><span>'+esc(label)+'</span></div>'+triviaTwoReminder();
 }
 function hostSubmissionCount(final=false){const total=state.players.length,answered=state.answered||0;return '<div class="host-submission-count" id="host-submission-count" aria-live="polite"><strong>'+answered+' / '+total+'</strong><span>'+(final?'FINAL ANSWERS RECEIVED':'PLAYERS SUBMITTED')+'</span></div>'}
+
+function hostTeamScore(t){
+ const winner=state.phase==='results'&&state.results?.roundWinner===t;
+ return '<div class="host-team-score host-team-'+t.toLowerCase()+(winner?' host-question-winner':'')+'">'+(winner?'<em class="host-winner-label">WINNER</em>':'')+'<span>'+teamLabel(t)+'</span><strong>'+state.scores[t]+'</strong></div>';
+}
 function hostView(){
 if(hostPreviewMode)return hostFontPreview();
 if(!hostKey)return '<div class="panel"><h2>Host login</h2><p>Enter the private host password set in Render.</p><input id="hostkey" type="password" placeholder="Host password"><button onclick="hostKey=document.getElementById(\'hostkey\').value;sessionStorage.setItem(\'qm_host\',hostKey);render()">Open dashboard</button></div>';
@@ -299,12 +306,12 @@ action='<button class="host-primary" onclick="host(\'next\')">Show Question '+(s
 }else if(state.phase==='question'){
 const q=state.question;
 title='Question '+(state.index+1)+' of '+state.total;
-content='<div class="host-question-label host-category-cue">'+esc(challengeLabel(q.round).replace(/^Christmas Trivia (\d+):/,'CHRISTMAS TRIVIA $1:').replace(/[“”]/g,'"'))+'</div><div class="host-question-text" data-fit-host="true">'+esc(q.prompt)+'</div>'+(q.words?.length?'<div class="host-word-row '+(q.round===2?'trivia-two-options':'')+'">'+q.words.map(w=>'<span>'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-answer-status"><span class="host-timer" id="clock"></span>'+hostSubmissionCount()+'</div>';
+content='<div class="host-question-label host-category-cue">'+esc(challengeLabel(q.round).replace(/^Christmas Trivia (\d+):/,'CHRISTMAS TRIVIA $1:').replace(/[“”]/g,'"'))+'</div><div class="host-question-text" data-fit-host="true" data-question-round="'+q.round+'">'+esc(q.prompt)+'</div>'+(q.words?.length?'<div class="host-word-row '+(q.round===2?'trivia-two-options':'')+'">'+q.words.map(w=>'<span>'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-answer-status"><span class="host-timer" id="clock"></span>'+hostSubmissionCount()+'</div>';
 action='<button class="host-primary" onclick="host(\'reveal\')">Close Answers & Reveal Results</button>';
 }else if(state.phase==='results'){
 const r=state.results;
 title='Question '+(state.index+1)+' Results';
-content=hostSubmissionCount(true)+(state.question?.round>=3?'<div class="host-answer-label">CORRECT ANSWER</div><div class="host-answer">'+esc(r.correct)+'</div>':'')+(r.completed?.length?'<div class="host-word-row '+(state.question?.round===2?'trivia-two-options':'')+'">'+r.completed.map(w=>'<span class="'+((state.question?.round===1||state.question?.round===2&&w===r.correct)?'host-correct-choice':'')+'">'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-result-winner">'+(r.roundWinner==='draw'?'ROUND DRAW':(teamLabel(r.roundWinner)+' WINS THIS QUESTION'))+'</div><div class="host-fastest">⚡ '+(r.fast?'Fastest: '+esc(r.fast.name)+' · '+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s':'No correct answers')+'</div><div class="host-round-points">This question: '+teamLabel('A')+' +'+r.round.A+' · '+teamLabel('B')+' +'+r.round.B+'</div>';
+content=hostSubmissionCount(true)+(state.question?.round>=3?'<div class="host-answer-label">CORRECT ANSWER</div><div class="host-answer">'+esc(r.correct)+'</div>':'')+(r.completed?.length?'<div class="host-word-row '+(state.question?.round===2?'trivia-two-options':'')+'">'+r.completed.map(w=>'<span class="'+((state.question?.round===1||state.question?.round===2&&w===r.correct)?'host-correct-choice':'')+'">'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-result-winner">'+(r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':(teamLabel(r.roundWinner)+' WINS THIS QUESTION!'))+'</div><div class="host-fastest">⚡ '+(r.fast?'Fastest: '+esc(r.fast.name)+' · '+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s':'No correct answers')+'</div><div class="host-round-points">This question: '+teamLabel('A')+' +'+r.round.A+' · '+teamLabel('B')+' +'+r.round.B+'</div>';
 action='<button class="host-primary" onclick="host(\'next\')">'+(state.index+1===state.total?'Finish Quiz':'Next Question →')+'</button>';
 }else{
 title='Quiz Complete';
@@ -313,7 +320,7 @@ const winningTeams=state.scores.A===state.scores.B?['A','B']:[state.scores.A>sta
 }
 const timerControl=['section','results'].includes(state.phase)?'<div class="host-timer-control"><label for="duration">Next timer</label><input id="duration" type="number" min="5" max="300" value="'+state.duration+'"><button class="secondary" onclick="host(\'duration\',{seconds:Number(document.getElementById(\'duration\').value)})">Save</button></div>':'';
 const reset='<button class="host-reset" onclick="if(confirm(\'Reset quiz and registered players?\')){host(\'reset\');localStorage.removeItem(\'qm_player\'+sessionSuffix);localStorage.removeItem(\'qm_token\'+sessionSuffix)}">Reset quiz</button>';
-return '<div class="host-console host-active">'+header+'<div class="host-main"><div class="host-content">'+hostFlashLabel()+'<h2>'+title+'</h2>'+content+'</div><aside class="host-sidebar"><div class="host-side-title">CUMULATIVE SCORES</div><div class="host-team-score host-team-a"><span>'+teamLabel('A')+'</span><strong>'+state.scores.A+'</strong></div><div class="host-team-score host-team-b"><span>'+teamLabel('B')+'</span><strong>'+state.scores.B+'</strong></div><div class="host-side-note">'+state.players.length+' registered players</div><details class="host-team-rename-details"><summary>Rename Teams</summary>'+teamNameEditor()+'</details></aside></div><div class="host-controls">'+timerControl+action+reset+'</div></div>'
+return '<div class="host-console host-active">'+header+'<div class="host-main"><div class="host-content">'+hostFlashLabel()+'<h2>'+title+'</h2>'+content+'</div><aside class="host-sidebar"><div class="host-side-title">CUMULATIVE SCORES</div>'+hostTeamScore('A')+hostTeamScore('B')+'<div class="host-side-note">'+state.players.length+' registered players</div><details class="host-team-rename-details"><summary>Rename Teams</summary>'+teamNameEditor()+'</details></aside></div><div class="host-controls">'+timerControl+action+reset+'</div></div>'
 }
 function quizTitle(){return "Christmas Trivia"}
 function participantSlide(q,revealed=false){
@@ -330,7 +337,7 @@ function participantSlide(q,revealed=false){
   ${q.round>=3?`<div class="ppt-answer participant-answer ${answerClass}">${esc(r.correct)}</div>`:''}
   <div class="ppt-outcome participant-outcome">${r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':teamLabel(r.roundWinner)+' WINS THIS QUESTION!'}</div>
   <div class="ppt-fast participant-fast">⚡ FASTEST CORRECT: ${r.fast?esc(r.fast.name)+' ('+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s)':'No correct answer submitted'}</div>`:'';
- const scores=`<div class="participant-scoreboard">${['A','B'].map(t=>`<div class="participant-score team-${t.toLowerCase()} ${r?.roundWinner===t?'highlight':''}"><span>${teamLabel(t)}</span><strong>${state.scores[t]}</strong>${revealed?`<small>+${r.round[t]} this question</small>`:''}</div>`).join('')}</div>`;
+ const scores=`<div class="participant-scoreboard">${['A','B'].map(t=>`<div class="participant-score team-${t.toLowerCase()} "><span>${teamLabel(t)}</span><strong>${state.scores[t]}</strong>${revealed?`<small>+${r.round[t]} this question</small>`:''}</div>`).join('')}</div>`;
  return `<section class="participant-preview ${revealed?'participant-revealed':''} category-${q.round}">
   ${banner(q.round)}
   <div class="participant-question-track"><div class="ppt-prompt"><span class="question-copy">${esc(q.prompt)}</span>${animatedBorder(true)}</div></div>
