@@ -1483,8 +1483,8 @@ body.player-mode .player-game .participant-preview.participant-revealed.category
 
 /* Christmas participant-only question font corrections. */
 body.player-mode .player-game .participant-preview.category-3 .question-copy{font-size:calc(clamp(11px,min(4.5vw,2.8dvh),21px) + 0pt)!important;}
-body.player-mode .player-game .participant-preview.category-4 .question-copy{font-size:calc(clamp(11px,min(4.5vw,2.8dvh),21px) + 1pt)!important;}
-@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-3 .question-copy{font-size:calc(clamp(10px,2.9dvh,13px) + 0pt)!important;}body.player-mode .player-game .participant-preview.category-4 .question-copy{font-size:calc(clamp(10px,2.9dvh,13px) + 1pt)!important;}}
+body.player-mode .player-game .participant-preview.category-4 .question-copy{font-size:calc(clamp(11px,min(4.5vw,2.8dvh),21px) + 0pt)!important;}
+@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-3 .question-copy{font-size:calc(clamp(10px,2.9dvh,13px) + 0pt)!important;}body.player-mode .player-game .participant-preview.category-4 .question-copy{font-size:calc(clamp(10px,2.9dvh,13px) + 0pt)!important;}}
 
 /* Big Screen only: lower the final congratulations heading; keep member and score positions. */
 body.screen-mode:not(.review-mode) .view-screen .finale-stage .ppt-final{top:30%!important;}
@@ -1508,17 +1508,17 @@ body.player-mode .player-game .participant-preview.category-4 .question-copy{
 body.player-mode .participant-preview.participant-intro>.trivia-two-note{position:relative!important;z-index:30!important;font-size:clamp(10px,2.5vw,18px)!important;max-width:96%!important;}
 .host-content>.trivia-two-note{position:relative!important;z-index:30!important;font-size:clamp(12px,1.6vw,20px)!important;}
 
-/* Revision 3: notice directly below category hexagon; additional 2pt MCQ text. */
+/* Notice below category hexagon; reduce MCQ options and answer text 2pt from the last setting. */
 .ppt-stage.section-slide>.trivia-two-note{top:64%!important;bottom:auto!important;}
 .host-content>.trivia-two-note{margin-top:0!important;}
 body.player-mode .participant-preview.participant-intro>.trivia-two-note{margin-top:0!important;}
-.ppt-stage.choice-slide .ppt-hex{font-size:calc(clamp(13px,2.3vw,28px) + 3pt)!important;}
-.ppt-stage.choice-slide.results-stage .ppt-answer.answer-mcq{font-size:calc(clamp(16px,2vw,24px) + 4pt)!important;}
-.host-word-row.trivia-two-options span{font-size:calc(clamp(16px,1.9vw,24px) + 3pt)!important;}
-.host-answer.trivia-two-answer{font-size:calc(clamp(30px,4.2vw,55px) + 4pt)!important;}
-body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(10px,min(3.3vw,2.5dvh),19px) + 3pt)!important;}
-body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) + 4pt)!important;}
-@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(9px,2.8dvh,12px) + 3pt)!important;}}
+.ppt-stage.choice-slide .ppt-hex{font-size:calc(clamp(13px,2.3vw,28px) + 1pt)!important;}
+.ppt-stage.choice-slide.results-stage .ppt-answer.answer-mcq{font-size:calc(clamp(16px,2vw,24px) + 2pt)!important;}
+.host-word-row.trivia-two-options span{font-size:calc(clamp(16px,1.9vw,24px) + 1pt)!important;}
+.host-answer.trivia-two-answer{font-size:calc(clamp(30px,4.2vw,55px) + 2pt)!important;}
+body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(10px,min(3.3vw,2.5dvh),19px) + 1pt)!important;}
+body.player-mode .player-game .participant-preview.category-2>.ppt-answer.participant-answer{font-size:calc(clamp(11px,min(3.5vw,2.5dvh),22px) + 2pt)!important;}
+@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview.category-2 .ppt-hex{font-size:calc(clamp(9px,2.8dvh,12px) + 1pt)!important;}}
 
 /* Host-only viewport layout: keep controls visible, scroll registration/content internally. */
 @media (min-width:600px) and (max-width:1400px) {
@@ -1560,3 +1560,13 @@ body.player-mode .player-game .participant-preview.category-2>.ppt-answer.partic
 .host-submission-count{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#173e35;border:1px solid #94c8bb;border-radius:9px;padding:6px 14px;flex-shrink:0;color:#fff;}
 .host-submission-count strong{font-size:clamp(22px,3vw,36px);line-height:1.05;color:#ffdf85;font-variant-numeric:tabular-nums;}
 .host-submission-count span{font-size:11px;letter-spacing:.6px;font-weight:700;white-space:nowrap;}
+
+/* Host-only winner styling: match the Big Screen's yellow boundary and WINNER label. */
+.host-team-score.host-question-winner{
+ outline:2px solid #ffdf4d;outline-offset:-2px;box-shadow:0 0 10px #ffdf4d;flex-wrap:wrap;
+}
+.host-team-score .host-winner-label{
+ flex:0 0 100%;text-align:center;color:#ffdf4d;font-size:12px;font-weight:900;font-style:normal;line-height:1.05;
+}
+/* Big Screen and its slide review: bold MCQ options and answer reveals. */
+.ppt-stage.choice-slide .ppt-hex,.ppt-stage.choice-slide .ppt-answer.answer-mcq{font-weight:700!important;}
