@@ -2,6 +2,7 @@ const testMode=new URLSearchParams(location.search).get('test')==='1';
 const sessionSuffix=testMode?'_test':'';
 const endpointPrefix=testMode?'/test':'';
 let view=new URLSearchParams(location.search).get('view')||'host';
+const reviewMode=view==='review';
 let state=null,playerId=localStorage.getItem('qm_player'+sessionSuffix)||'',playerToken=localStorage.getItem('qm_token'+sessionSuffix)||'',hostKey=sessionStorage.getItem('qm_host')||'',selected='',submittedFor=-1,lastResult=-1,submittingAnswer=false;
 const el=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,7 +21,8 @@ async function launchSlideshow(){
  render();
 }
 function exitSlideshow(){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();document.body.classList.remove('slideshow-playing');render()}
-document.body.classList.toggle('screen-mode',view==='screen');
+document.body.classList.toggle('screen-mode',view==='screen'||reviewMode);
+document.body.classList.toggle('review-mode',reviewMode);
 document.body.classList.toggle('player-mode',view==='player');
 document.body.classList.toggle('test-big-screen',testMode&&view==='screen');
 document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('slideshow-playing',!!document.fullscreenElement);if(state)render()});
@@ -119,7 +121,7 @@ function startGlow(){if(!glowFrame&&typeof requestAnimationFrame==='function')gl
 function questionFontSize(prompt){const len=String(prompt||'').length;return len>185?19:len>145?21:len>110?23:len>82?25:29}
 function fitQuestionText(){document.querySelectorAll('.question-copy').forEach(n=>{
  const holder=n.closest('.ppt-prompt');if(!holder)return;
- const enlarged=view==='screen';
+ const enlarged=view==='screen'||reviewMode;
  let size=questionFontSize(n.textContent)+(enlarged?21.333:0)+8/3;
  const floor=17;
  const maxHeight=holder.clientHeight-12;
@@ -167,8 +169,8 @@ if(hostPreviewMode)return hostFontPreview();
 if(!hostKey)return '<div class="panel"><h2>Host login</h2><p>Enter the private host password set in Render.</p><input id="hostkey" type="password" placeholder="Host password"><button onclick="hostKey=document.getElementById(\'hostkey\').value;sessionStorage.setItem(\'qm_host\',hostKey);render()">Open dashboard</button></div>';
 const active=state.phase!=='lobby';
 const header=active
-?'<div class="host-topbar"><div class="host-heading"><b>'+ (testMode?'ONE-QUESTION LIVE TEST':'HOST CONTROL') +'</b><small>Word Challenge '+state.sectionRound+' · '+(state.phase==='finished'?'Complete':'Question '+(state.index+1)+' / '+state.total)+'</small></div><span class="host-info">PIN <strong>'+state.pin+'</strong></span><span class="host-info">Players <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a></div>'
-:'<div class="host-topbar"><div class="host-heading"><b>HOST DASHBOARD</b><small>Registration and team assignments</small></div><span class="host-info">Game PIN <strong>'+state.pin+'</strong></span><span class="host-info">Registered <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a></div>';
+?'<div class="host-topbar"><div class="host-heading"><b>'+ (testMode?'ONE-QUESTION LIVE TEST':'HOST CONTROL') +'</b><small>Word Challenge '+state.sectionRound+' · '+(state.phase==='finished'?'Complete':'Question '+(state.index+1)+' / '+state.total)+'</small></div><span class="host-info">PIN <strong>'+state.pin+'</strong></span><span class="host-info">Players <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=review" target="_blank">Review All 78 Slides ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a></div>'
+:'<div class="host-topbar"><div class="host-heading"><b>HOST DASHBOARD</b><small>Registration and team assignments</small></div><span class="host-info">Game PIN <strong>'+state.pin+'</strong></span><span class="host-info">Registered <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=review" target="_blank">Review All 78 Slides ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a></div>';
 if(!active){
 const demoSetup=testMode?'<div class="demo-setup"><strong>Word Challenge 4 — Question 30</strong><span>Enter both player names below, one for each team. Each player then joins using the same name and Game PIN on their own device.</span><div class="test-manual-add"><input id="testPlayerA" maxlength="50" placeholder="Team A player name" aria-label="Team A player name"><button onclick="host(\'addTestPlayer\',{name:document.getElementById(\'testPlayerA\').value,team:\'A\'})">Add to Team A</button><input id="testPlayerB" maxlength="50" placeholder="Team B player name" aria-label="Team B player name"><button onclick="host(\'addTestPlayer\',{name:document.getElementById(\'testPlayerB\').value,team:\'B\'})">Add to Team B</button></div><a class="host-screen-link" href="/?view=player&test=1" target="_blank">Player registration ↗</a></div>':'';
 return '<div class="host-console host-lobby">'+header+hostFlashLabel()+demoSetup+teamNameEditor()+'<div class="host-registration"><h2>Assign Teams</h2><div class="players">'+state.players.map(p=>'<div class="player"><b>'+esc(p.name)+'</b><p>'+(p.team?teamLabel(p.team):'Unassigned')+'</p><button onclick="host(\'team\',{id:\''+p.id+'\',team:\'A\'})">'+teamLabel('A')+'</button> <button onclick="host(\'team\',{id:\''+p.id+'\',team:\'B\'})">'+teamLabel('B')+'</button></div>').join('')+'</div></div><div class="host-prestart"><label for="duration">Question timer</label><input id="duration" type="number" min="5" max="300" value="'+state.duration+'"><button class="secondary" onclick="host(\'duration\',{seconds:Number(document.getElementById(\'duration\').value)})">Save</button><button class="host-primary" onclick="host(\'start\')">Start Word Challenge '+(testMode?'4':'1')+'</button></div></div>'
@@ -319,7 +321,117 @@ window.addEventListener('resize',()=>{if(view==='player')requestAnimationFrame((
 if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if(view==='player')requestAnimationFrame(()=>{fitParticipantText();syncParticipantGuides()})});
 function syncParticipantGuides(){document.querySelectorAll('.quiz-full-bleed-guide').forEach(n=>n.remove());}
 window.addEventListener('scroll',()=>{if(view==='player')requestAnimationFrame(syncParticipantGuides)},{passive:true});
-function render(){if(!state&&!hostPreviewMode)return;
+/* Independent, host-authenticated slide review. The live quiz is never started or changed. */
+let reviewQuestions=[],reviewSlides=[],reviewPosition=0,reviewError='',reviewLoading=false,reviewControlsHidden=false;
+function makeReviewSlides(questions){
+ const slides=[{type:'intro',label:'Word Challenge opening'}];
+ for(let round=1;round<=4;round++){
+  slides.push({type:'section',round,label:'Word Challenge '+round});
+  for(const q of questions.filter(q=>q.round===round)){
+   slides.push({type:'question',round,question:q,label:'Challenge '+round+' · Question '+q.id});
+   slides.push({type:'answer',round,question:q,label:'Challenge '+round+' · Answer '+q.id});
+  }
+ }
+ slides.push({type:'final',label:'Final congratulations'});
+ return slides;
+}
+function reviewStateFor(slide){
+ const q=slide.question||reviewQuestions.find(x=>x.round===slide.round)||reviewQuestions[0];
+ const phase=slide.type==='intro'?'lobby':slide.type==='section'?'section':slide.type==='question'?'question':slide.type==='answer'?'results':'finished';
+ const now=Date.now();
+ return {pin:'REVIEW',phase,index:reviewQuestions.findIndex(x=>x.id===q.id),sectionRound:slide.round||q.round,total:reviewQuestions.length,
+ question:q,duration:q.seconds||30,started:now,endsAt:phase==='question'?now+(q.seconds||30)*1000:null,
+ players:[],answered:0,capacity:200,scores:{A:0,B:0},
+ results:phase==='results'?{correct:q.answer,completed:q.completed||[],round:{A:0,B:0},roundWinner:'draw',fast:null}:null};
+}
+async function loadReviewQuestions(){
+ if(!hostKey)return renderReview();
+ reviewLoading=true;reviewError='';renderReview();
+ try{
+  const r=await api({op:'reviewQuestions',hostKey});
+  if(!Array.isArray(r.questions)||r.questions.length!==36)throw Error('The full 36-question review is unavailable');
+  reviewQuestions=r.questions;reviewSlides=makeReviewSlides(reviewQuestions);reviewPosition=0;
+  state=reviewStateFor(reviewSlides[0]);
+  reviewLoading=false;renderReview();
+ }catch(e){
+  reviewLoading=false;reviewError=e.message;
+  if(e.message==='Incorrect host key'){sessionStorage.removeItem('qm_host');hostKey=''}
+  renderReview();
+ }
+}
+function reviewLogin(){
+ hostKey=document.getElementById('reviewKey')?.value.trim()||'';
+ if(!hostKey){reviewError='Please enter your Host password';renderReview();return}
+ sessionStorage.setItem('qm_host',hostKey);
+ loadReviewQuestions();
+}
+function reviewGo(position){
+ if(!reviewSlides.length)return;
+ const next=Math.max(0,Math.min(reviewSlides.length-1,position));
+ if(next===reviewPosition&&state)return;
+ stopSuspense();
+ for(const audio of [correctSound,victorySound])if(audio){audio.pause();audio.currentTime=0;}
+ reviewPosition=next;lastTickKey='';victoryPlayedFor=null;
+ const slide=reviewSlides[reviewPosition];
+ state=reviewStateFor(slide);
+ renderReview();
+ if(soundEnabled){if(state.phase==='question')startSuspense();else if(state.phase==='results')playCorrectAnswer();else if(state.phase==='finished')playVictoryOnce();}
+}
+function reviewStep(direction){reviewGo(reviewPosition+direction)}
+let reviewIgnoreTapUntil=0;
+function reviewTapSlide(){if(Date.now()>=reviewIgnoreTapUntil)reviewStep(1)}
+function reviewToggleControls(){reviewControlsHidden=!reviewControlsHidden;document.body.classList.toggle('review-minimal',reviewControlsHidden);renderReview()}
+function reviewSlideHTML(slide){
+ if(slide.type==='answer'){
+  // Reuse the exact live answer slide layout and highlight colours; exclude invented player results.
+  return results().replace('ROUND DRAW — EQUAL POINTS','ANSWER REVEAL — PREVIEW ONLY')
+    .replace('⚡ FASTEST CORRECT: No correct answer submitted','⚡ FASTEST CORRECT: Displayed during live gameplay');
+ }
+ if(slide.type==='final'){
+  return finale().replace("IT'S A TIE! CONGRATULATIONS TO BOTH TEAMS!",'CONGRATULATIONS TO BOTH TEAMS!').replace('FINAL SCORES','FINAL SCORE DISPLAY — PREVIEW');
+ }
+ return screen();
+}
+function renderReview(){
+ if(!reviewSlides.length){
+  let message=reviewLoading?'<p>Loading all Word Challenge slides...</p>':reviewError?'<p class="review-error">'+esc(reviewError)+'</p>':'<p>Enter the Word Challenge Host password to review all questions and answers without running a game.</p>';
+  el.innerHTML='<div class="review-access"><div class="review-access-card"><h1>Word Challenge</h1><h2>Presentation Review</h2>'+message
+   +(reviewLoading?'':'<form onsubmit="event.preventDefault();reviewLogin()"><input type="password" id="reviewKey" placeholder="Host password" aria-label="Host password" autocomplete="current-password"><button type="submit">Open Slide Review</button></form>')
+   +'<p class="muted">This review does not register players, start the live quiz or change scores.</p></div></div>';
+  return;
+ }
+ const slide=reviewSlides[reviewPosition],title=esc(slide.label);
+ const jumpOptions=[{position:0,name:'Opening'},{position:reviewSlides.findIndex(s=>s.type==='section'&&s.round===1),name:'Challenge 1'},{position:reviewSlides.findIndex(s=>s.type==='section'&&s.round===2),name:'Challenge 2'},{position:reviewSlides.findIndex(s=>s.type==='section'&&s.round===3),name:'Challenge 3'},{position:reviewSlides.findIndex(s=>s.type==='section'&&s.round===4),name:'Challenge 4'},{position:reviewSlides.length-1,name:'Final slide'}];
+ const chooser='<select aria-label="Jump to category" onchange="reviewGo(Number(this.value))"><option value="" selected disabled>Jump to...</option>'+jumpOptions.map(o=>'<option value="'+o.position+'">'+o.name+'</option>').join('')+'</select>';
+ const controls='<div class="review-toolbar" role="toolbar" aria-label="Presentation review controls">'
+  +'<button onclick="reviewStep(-1)" '+(reviewPosition===0?'disabled':'')+'>◀ Previous</button>'
+  +'<div class="review-progress"><strong>Slide '+(reviewPosition+1)+' / '+reviewSlides.length+'</strong><span>'+title+'</span></div>'
+  +'<button onclick="reviewStep(1)" '+(reviewPosition===reviewSlides.length-1?'disabled':'')+'>Next ▶</button>'
+  +chooser
+  +(!soundEnabled?'<button onclick="reviewEnableSound()">🔊 Sound On</button>':'<button onclick="stopAllQuizAudio();renderReview()">🔇 Mute</button>')
+  +'<button onclick="previewFullscreen()">⛶ Full Screen</button>'
+  +'<button class="review-hide" onclick="reviewToggleControls()">Hide Controls</button>'
+  +'</div>';
+ el.innerHTML='<div class="view-review view-screen"><div class="review-slide-frame" title="Tap slide for next" onclick="reviewTapSlide()">'+reviewSlideHTML(slide)+'</div>'
+  +(reviewControlsHidden?'<button class="review-restore" onclick="reviewToggleControls()">Show Controls</button>':controls)
+  +'</div>';
+ document.querySelectorAll('.ppt-prompt,.title-hex,.host-glow-shape').forEach(node=>{if(!node.querySelector('.travel-outline'))node.insertAdjacentHTML('beforeend',animatedBorder())});
+ fitQuestionText();startGlow();tick();
+}
+document.addEventListener('keydown',e=>{
+ if(!reviewMode||!reviewSlides.length||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
+ if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();reviewStep(1)}
+ if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();reviewStep(-1)}
+ if(e.key.toLowerCase()==='h')reviewToggleControls();
+});
+let reviewTouchX=null,reviewTouchY=null;
+document.addEventListener('touchstart',e=>{if(!reviewMode||!e.touches.length||e.target.closest('.review-toolbar'))return;reviewTouchX=e.touches[0].clientX;reviewTouchY=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(!reviewMode||reviewTouchX===null||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-reviewTouchX,dy=e.changedTouches[0].clientY-reviewTouchY;reviewTouchX=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){reviewIgnoreTapUntil=Date.now()+900;reviewStep(dx<0?1:-1)}},{passive:true});
+
+
+function reviewEnableSound(){if(!unlockAudio()){alert('Sound unavailable on this device');return;}if(state?.phase==='question')startSuspense();else if(state?.phase==='results')playCorrectAnswer();else if(state?.phase==='finished')playVictoryOnce();renderReview();}
+
+function render(){if(reviewMode){renderReview();return;}if(!state&&!hostPreviewMode)return;
 const presentationControls=view==='screen'&&!document.fullscreenElement
 ?'<div class="slideshow-toolbar"><button class="launch-slideshow" onclick="launchSlideshow()">⛶ Full Screen Slideshow</button>'+(!soundEnabled?'<button class="screen-audio-btn" onclick="enableSound()">🔊 Enable Sound</button>':'')+'<div id="slideshow-help" class="slideshow-help hidden">This browser does not allow websites to hide its tabs or address bar. Use a browser with fullscreen support or open this screen from your TV browser in fullscreen mode.</div></div>'
 :'';
@@ -351,10 +463,14 @@ async function refreshQuizState(){
   if(!state||connection.readyState!==EventSource.OPEN)applyQuizState(incoming);
  }catch(e){console.warn('Quiz connection issue:',e);showConnectionProblem()}
 }
-const connection=new EventSource(endpointPrefix+'/events');
+let connection=null;
+if(!reviewMode){
+connection=new EventSource(endpointPrefix+'/events');
 connection.onerror=()=>{refreshQuizState()};
 connection.onmessage=e=>{try{applyQuizState(JSON.parse(e.data))}catch(error){console.error('Quiz update error:',error);showConnectionProblem()}};
 refreshQuizState();
 setInterval(()=>{if(connection.readyState!==EventSource.OPEN)refreshQuizState()},4000);
+}
 setInterval(tick,250);
 if(hostPreviewMode)render();
+if(reviewMode){if(hostKey)loadReviewQuestions();else renderReview();}
