@@ -1244,3 +1244,141 @@ body.review-mode .view-review{align-items:flex-start;padding:0;}
 body.review-mode .review-slide-frame{flex:0 0 auto;}
 body.review-mode .review-slide-frame .ppt-stage{min-height:0;}
 @media(max-width:740px){.review-toolbar select{display:block;max-width:110px}.review-toolbar .review-hide{display:block}}
+
+/* Host-only viewport layout: keep controls visible, scroll registration/content internally. */
+@media (min-width:600px) and (max-width:1400px) {
+ body:not(.player-mode):not(.screen-mode):not(.review-mode):not(.single-preview-mode):has(.host-console){
+  height:100vh;height:100dvh;min-height:0!important;display:flex;flex-direction:column;overflow:hidden;
+ }
+ body:has(.host-console)>header{flex:0 0 auto;padding:7px 14px;gap:6px;}
+ body:has(.host-console)>header nav button{padding:8px 12px;}
+ body:has(.host-console)>main{flex:1 1 0;min-height:0;width:100%;margin:0 auto;padding:6px 10px max(6px,env(safe-area-inset-bottom));overflow:hidden;}
+ body:has(.host-console) .view-host{height:100%;min-height:0;}
+ .view-host .host-console{height:100%!important;min-height:0!important;max-height:100%!important;gap:6px;overflow:hidden!important;}
+ .view-host .host-topbar{flex:0 0 auto;flex-wrap:wrap;gap:6px;min-height:0;padding:6px 9px;}
+ .view-host .host-topbar .host-info,.view-host .host-topbar a{padding:6px 8px;}
+ .view-host .host-lobby>.host-glow-shape{height:54px;min-height:54px;margin:0 auto;}
+ .view-host .host-lobby>.host-team-naming{flex:0 0 auto;width:min(100%,760px);max-width:none;margin:0 auto;padding:6px 10px;}
+ .view-host .host-lobby>.host-team-naming input{margin:0;padding:7px 9px;font-size:16px;}
+ .view-host .host-lobby>.host-registration{flex:1 1 0;min-height:0;max-height:none;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+ .view-host .host-registration h2{font-size:18px;margin:6px 0;}
+ .view-host .host-registration .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ .view-host .host-registration .player{padding:8px;}
+ .view-host .host-registration .player p{margin:5px 0;}
+ .view-host .host-registration .player button{padding:7px 12px;}
+ .view-host .host-lobby>.host-prestart{flex:0 0 auto;margin:0;padding:8px 10px;gap:8px;justify-content:center;}
+ .view-host .host-prestart input{padding:8px;width:75px;}
+ .view-host .host-prestart button{padding:10px 14px;}
+ .view-host .host-active .host-main{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1fr) minmax(150px,22%);gap:6px;overflow:hidden;}
+ .view-host .host-active .host-content,.view-host .host-active .host-sidebar{min-height:0;overflow:auto;justify-content:safe center;padding:8px;gap:8px;}
+ .view-host .host-active .host-controls{flex:0 0 auto;padding:7px;gap:6px;}
+ .view-host .host-active .host-controls button{padding:9px 12px;}
+ .view-host .host-lobby>.demo-setup{flex:0 1 auto;min-height:0;overflow:auto;margin:0 auto;padding:6px;}
+}
+
+/* Host audio toggle fits in the existing responsive toolbar. */
+.host-topbar .host-audio-toggle{flex:0 0 auto;white-space:nowrap;font-size:13px;padding:9px 10px;border:1px solid #94b9a5;background:#f08b42;color:#17251c;}
+.host-topbar .host-audio-toggle.audio-on{background:#176f60;color:#fff;}
+@media(min-width:600px) and (max-width:1400px){.view-host .host-topbar .host-audio-toggle{padding:6px 8px;min-height:32px;}}
+
+/* Live host submission tally, independent of timer and question layout. */
+.host-submission-count{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#173e35;border:1px solid #94c8bb;border-radius:9px;padding:6px 14px;flex-shrink:0;color:#fff;}
+.host-submission-count strong{font-size:clamp(22px,3vw,36px);line-height:1.05;color:#ffdf85;font-variant-numeric:tabular-nums;}
+.host-submission-count span{font-size:11px;letter-spacing:.6px;font-weight:700;white-space:nowrap;}
+
+/* Host-only winner styling: match the Big Screen's yellow boundary and WINNER label. */
+.host-team-score.host-question-winner{
+ outline:2px solid #ffdf4d;outline-offset:-2px;box-shadow:0 0 10px #ffdf4d;flex-wrap:wrap;
+}
+.host-team-score .host-winner-label{
+ flex:0 0 100%;text-align:center;color:#ffdf4d;font-size:12px;font-weight:900;font-style:normal;line-height:1.05;
+}
+/* Big Screen and its slide review: bold MCQ options and answer reveals. */
+.ppt-stage.choice-slide .ppt-hex,.ppt-stage.choice-slide .ppt-answer.answer-mcq{font-weight:700!important;}
+
+/* Answer reveal: explicit bold weight for all four categories, including mobile Safari.
+   Preserve existing font sizes and the dimensions of the hexagons. */
+.ppt-stage.results-stage .ppt-hex.revealed,
+.ppt-stage.results-stage .ppt-answer,
+body.player-mode .player-game .participant-preview.participant-revealed .ppt-hex.revealed,
+body.player-mode .player-game .participant-preview.participant-revealed .ppt-hex.revealed .participant-option-label,
+body.player-mode .player-game .participant-preview.participant-revealed .ppt-answer.participant-answer {
+ font-weight:700!important;
+}
+/* Final winning team: solid yellow rectangular outline. Flash the entire coloured
+   score box (not the border); keep text legible and the original team colour. */
+.final-tally-team.final-a.final-winner-flash,
+.host-team-score.host-team-a.final-winner-flash {
+ --final-present:#1744bc; --final-flash:#081b52;
+}
+.final-tally-team.final-b.final-winner-flash,
+.host-team-score.host-team-b.final-winner-flash {
+ --final-present:#c72b2b; --final-flash:#521010;
+}
+.final-tally-team.final-winner-flash,
+.host-team-score.final-winner-flash {
+ border:3px solid #ffe45a!important;
+ outline:3px solid #ffe45a!important;
+ outline-offset:-3px!important;
+ animation:final-winner-flash 1.2s steps(1,end) infinite!important;
+ -webkit-animation:final-winner-flash 1.2s steps(1,end) infinite!important;
+}
+@keyframes final-winner-flash {
+ 0%,100% { background-color:var(--final-present); }
+ 50% { background-color:var(--final-flash); }
+}
+@media(prefers-reduced-motion:reduce){
+ .final-tally-team.final-winner-flash,.host-team-score.final-winner-flash{
+  animation:none!important;-webkit-animation:none!important;
+ }
+}
+
+/* Participant layout is always stacked, including iPad and phone landscape. Allow vertical scrolling rather than clipping the answer entry. */
+body.player-mode:has(.player-game){height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-y:auto!important;}
+body.player-mode:has(.player-game)>main{height:auto!important;overflow:visible!important;flex:1 0 auto!important;}
+body.player-mode .view-player:has(.player-game),body.player-mode .player-game{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;}
+body.player-mode .player-game .participant-game-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;grid-auto-rows:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;align-items:start!important;width:min(100%,860px)!important;margin-inline:auto!important;}
+body.player-mode .player-game .participant-display{height:auto!important;min-height:0!important;overflow:visible!important;grid-column:1!important;grid-row:1!important;}
+body.player-mode .player-game .participant-preview{height:auto!important;max-height:none!important;min-height:clamp(250px,48dvh,440px)!important;overflow:visible!important;flex:none!important;}
+body.player-mode .player-game .participant-preview.participant-revealed{min-height:clamp(350px,70dvh,620px)!important;}
+body.player-mode .player-question .participant-entry{grid-column:1!important;grid-row:2!important;position:relative!important;top:auto!important;max-height:none!important;height:auto!important;overflow:visible!important;width:100%!important;box-sizing:border-box;}
+body.player-mode .player-question .participant-entry input{min-height:40px!important;}
+body.player-mode .player-question .participant-entry .submit-button{min-height:40px!important;}
+
+/* Word Challenge — shared improvements, original ribbon and artwork preserved. */
+.host-console .host-category-cue{color:#ff7777!important;font-size:clamp(13px,1.5vw,19px)!important;font-weight:800;line-height:1.2;text-align:center;flex-shrink:0}
+body.player-mode .participant-score.highlight{border-color:#ffe45a!important;outline:0!important;box-shadow:inset 0 0 0 3px #ffe45a!important;}
+/* White borders follow the existing polygon instead of resizing its box. */
+.ppt-hex{position:relative;}
+.white-shape-outline{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:4!important;pointer-events:none!important;overflow:visible!important;}
+.ppt-hex .white-shape-outline{inset:1px!important;width:calc(100% - 2px)!important;height:calc(100% - 2px)!important;}
+.ppt-answer,.host-word-row span,.host-answer{border:2px solid white!important;box-sizing:border-box;}
+.host-answer{border-radius:9px;padding:4px 10px;}
+/* All clue words and answer reveals adopt the bold, legible Christmas style, with green correct-answer boxes. */
+.ppt-stage .ppt-hex,body.player-mode .player-game .participant-preview .ppt-hex,body.player-mode .player-game .participant-preview .participant-option-label,.host-word-row span{font-weight:700!important;}
+.ppt-stage.word-slide .ppt-hex{font-size:calc(clamp(13px,2.3vw,28px) + 1pt)!important;white-space:normal;overflow-wrap:normal;word-break:normal;}
+.host-word-row span{font-size:calc(clamp(16px,1.9vw,24px) + 1pt)!important;}
+body.player-mode .player-game .participant-preview .ppt-hex{font-size:calc(clamp(10px,min(3.3vw,2.5dvh),19px) + 1pt)!important;}
+.ppt-stage.results-stage .ppt-answer.answer-green,.host-console .host-answer,.host-console .host-correct-choice,body.player-mode .player-game .participant-preview .ppt-answer.participant-answer.answer-green{background:#016D5B!important;color:#fff!important;font-weight:700!important;}
+.ppt-stage .ppt-hex.revealed,body.player-mode .player-game .participant-preview.participant-revealed .ppt-hex.revealed{background:#E97132!important;color:#17251c!important;}
+.ppt-stage.results-stage .ppt-answer{font-size:calc(clamp(16px,2vw,24px) + 1pt)!important;}
+/* The centre of the answer box corresponds to the timer lane on question slides. */
+.ppt-stage.word-slide.results-stage .ppt-answer{top:69%!important;height:8%!important;}
+.ppt-stage.definition-slide.results-stage .ppt-answer{top:60%!important;height:8%!important;}
+.ppt-stage.word-slide.results-stage .ppt-outcome{top:77%!important;}
+.ppt-stage.word-slide.results-stage .ppt-fast{top:83%!important;}
+body.screen-mode:not(.review-mode) .view-screen .finale-stage .ppt-final{top:30%!important;}
+/* Fixed question band: stable position across slide reveals and mobile orientations. */
+body.player-mode .player-game .participant-preview{--stable-question-row:clamp(65px,23dvh,150px);}
+body.player-mode .player-game .participant-preview:not(.participant-revealed):has(.participant-options){grid-template-rows:minmax(0,1fr) var(--stable-question-row) minmax(0,1fr) minmax(0,.75fr)!important;}
+body.player-mode .player-game .participant-preview:not(.participant-revealed):not(:has(.participant-options)){grid-template-rows:minmax(0,1fr) var(--stable-question-row) minmax(0,.75fr)!important;}
+body.player-mode .player-game .participant-preview.participant-revealed:has(.participant-options){grid-template-rows:minmax(0,.9fr) var(--stable-question-row) minmax(0,.9fr) minmax(0,.65fr) minmax(0,.6fr) minmax(0,.7fr) minmax(0,.7fr)!important;}
+body.player-mode .player-game .participant-preview.participant-revealed:not(:has(.participant-options)){grid-template-rows:minmax(0,.9fr) var(--stable-question-row) minmax(0,.65fr) minmax(0,.55fr) minmax(0,.65fr) minmax(0,.7fr)!important;}
+body.player-mode .player-game .participant-preview .question-copy{font-size:clamp(11px,min(4.5vw,2.8dvh),21px)!important;}
+.ppt-stage .ppt-prompt.trivia-four-prompt .question-copy,body.player-mode .player-game .participant-preview.category-4 .question-copy{width:80%!important;max-width:80%!important;max-height:none!important;text-align:center!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;}
+.trivia-four-line{display:block;white-space:nowrap;text-align:center;margin:0 auto;}
+@media(max-height:550px) and (orientation:landscape){body.player-mode .player-game .participant-preview{--stable-question-row:clamp(48px,22dvh,105px);}body.player-mode .player-game .participant-preview .question-copy{font-size:clamp(10px,2.9dvh,13px)!important;}body.player-mode .player-game .participant-preview .ppt-hex{font-size:calc(clamp(9px,2.8dvh,12px) + 1pt)!important;}}
+/* Keep the travelling dot on top of the continuous white boundary. */
+.travel-outline{z-index:6!important;overflow:visible!important;}
+
+.ppt-score.highlight{outline:2px solid #ffdf4d;outline-offset:-2px;box-shadow:inset 0 0 0 2px #ffdf4d;}
