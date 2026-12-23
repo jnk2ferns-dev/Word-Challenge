@@ -1382,3 +1382,9 @@ body.player-mode .player-game .participant-preview .question-copy{font-size:clam
 .travel-outline{z-index:6!important;overflow:visible!important;}
 
 .ppt-score.highlight{outline:2px solid #ffdf4d;outline-offset:-2px;box-shadow:inset 0 0 0 2px #ffdf4d;}
+
+/* Opening title only: two typographic points smaller; original hexagons stay unchanged. */
+.ppt-stage.intro-slide .title-hex>span{font-size:calc(clamp(24px,4.8vw,59px) - 2pt);}
+@media(max-width:780px){.ppt-stage.intro-slide .title-hex>span{font-size:calc(clamp(18px,4vw,35px) - 2pt);}}
+body.player-mode .participant-preview.participant-intro.participant-opening .title-hex>span{font-size:calc(clamp(20px,4.5vw,42px) - 2pt);}
+.host-lobby>.host-glow-shape>span{font-size:calc(clamp(16px,2vw,23px) - 2pt);}
