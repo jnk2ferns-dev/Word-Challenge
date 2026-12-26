@@ -256,19 +256,40 @@ function saveTeamNames(){
  const B=document.getElementById('teamNameB')?.value||'';
  host('teamNames',{names:{A,B}});
 }
-function scores(){return '<div class="ppt-scores">'+['A','B'].map(t=>'<div class="ppt-score team-'+t.toLowerCase()+' '+(state.results?.roundWinner===t?'highlight':'')+'"><span>'+teamLabel(t)+'</span><strong>'+state.scores[t]+'</strong><small>POINTS'+(state.results?' · +'+state.results.round[t]+' this question':'')+'</small>'+(state.results?.roundWinner===t?'<em>WINNER</em>':'')+'</div>').join('')+'</div>'}
+function individualMode(){return state?.mode==='individual'}
+function nick(p){return esc(p?.nickname||p?.name||'')}
+function points(n){return String(Math.round((Number(n)||0)*100)/100)}
+function winningTeam(){const d=state.scores.A-state.scores.B;return Math.abs(d)<1e-9?'draw':d>0?'A':'B'}
+function choicesFor(q){return q.type==='boolean'?['True','False']:q.choices||[]}
+function clueWords(q){const options=choicesFor(q);return options.length?options:q.words||[]}
+function pictureClue(q){return q.clue?'<div class="picture-clue">'+esc(q.clue)+'</div>':''}
+function leaderboard(limit=3){return (state.standings||[]).slice(0,limit)}
+function podium(){
+ const top=leaderboard();
+ if(!top.length)return '<div class="podium-empty">No correct answers yet.</div>';
+ return '<div class="podium-grid">'+[1,0,2].filter(i=>top[i]).map(i=>{const p=top[i];return '<div class="podium-place place-'+(i+1)+'"><span class="medal">'+['🥇','🥈','🥉'][i]+'</span><b>'+nick(p)+'</b>'+(!individualMode()&&p.team?'<small>'+teamLabel(p.team)+'</small>':'')+'<strong>'+p.correct+' correct</strong><small>'+(p.averageSeconds==null?'—':Number(p.averageSeconds).toFixed(2)+'s avg')+'</small><div class="podium-base">'+(i+1)+'</div></div>'}).join('')+'</div>';
+}
+function fastestText(r){return r.fast?esc(r.fast.name)+(r.fast.team&&!individualMode()?' · '+teamLabel(r.fast.team):'')+' · '+r.fast.seconds.toFixed(2)+'s':'No correct answers'}
+function outcomeText(r){return individualMode()?(r.fast?'FASTEST CORRECT: '+esc(r.fast.name):'NO CORRECT ANSWERS'):(r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':teamLabel(r.roundWinner)+' WINS THIS QUESTION!')}
+function individualScores(){return '<div class="individual-scores">'+leaderboard().map((p,i)=>'<div><span>'+(i+1)+'. '+nick(p)+'</span><strong>'+p.correct+'</strong></div>').join('')+'</div>'}
+function scores(){if(individualMode())return '<div class="ppt-scores individual-ppt-scores">'+individualScores()+'</div>';return '<div class="ppt-scores">'+['A','B'].map(t=>'<div class="ppt-score team-'+t.toLowerCase()+' '+(state.results?.roundWinner===t?'highlight':'')+'"><span>'+teamLabel(t)+'</span><strong>'+points(state.scores[t])+'</strong><small>POINTS'+(state.results?' · +'+points(state.results.round[t])+' this question':'')+'</small>'+(state.results?.roundWinner===t?'<em>WINNER</em>':'')+'</div>').join('')+'</div>'}
 function banner(round){const label=challengeLabel(round);return '<div class="ppt-ribbon"><div class="ribbon-rounded" aria-hidden="true"></div><div class="ribbon-caption"><span>Christmas Trivia:</span><span>'+label+'</span></div></div>'}
 function shapeOutline(option=false){return '<svg class="white-shape-outline" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true"><polygon points="'+(option?'160,2 840,2 998,120 840,238 160,238 2,120':'100,2 900,2 998,120 900,238 100,238 2,120')+'" fill="none" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>'}
 function questionPanel(q){return '<div class="question-track"><div class="ppt-prompt'+(q.round===4?' trivia-four-prompt':'')+'"><span class="question-copy" data-target-size="'+questionFontSize(q.prompt)+'">'+esc(q.prompt)+'</span></div></div>'}
-function question(){const q=state.question;return '<div class="ppt-question '+(q.words?.length?'word-mode':'definition-mode')+'">'+banner(q.round)+questionPanel(q)+(q.words?.length?'<div class="ppt-words">'+q.words.map(w=>'<div class="ppt-hex">'+esc(w)+'</div>').join('')+'</div>':'')+'</div>'}
-function results(){const r=state.results,q=state.question;return '<div class="ppt-stage '+(q.words?.length?'word-slide':'definition-slide')+' '+(q.type==='choice'?'choice-slide ':'')+'category-'+q.round+' results-stage"><div class="ppt-question '+(q.words?.length?'word-mode':'definition-mode')+'">'+banner(q.round)+questionPanel(q)+(r.completed?.length?'<div class="ppt-words">'+r.completed.map(w=>'<div class="ppt-hex revealed '+(q.type==='choice'?(w===r.correct?'correct-choice':'incorrect-choice'):'')+'">'+esc(w)+'</div>').join('')+'</div>':'')+'</div>'+(q.round>=3?'<div class="ppt-answer '+(q.round===3?'answer-green':'answer-orange')+'">'+esc(r.correct)+'</div>':'')+'<div class="ppt-outcome">'+(r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':teamLabel(r.roundWinner)+' WINS THIS QUESTION!')+'</div><div class="ppt-fast">⚡ FASTEST CORRECT: '+(r.fast?esc(r.fast.name)+' ('+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s)':'No correct answer submitted')+'</div>'+scores()+'</div>'}
-function finale(){const a=state.scores.A,b=state.scores.B,w=a===b?'draw':a>b?'A':'B';const winners=w==='draw'?['A','B']:[w];const names=winners.map(t=>'<div class="winner-team"><div class="winner-team-name">'+teamLabel(t)+'</div><div class="winner-member-names">'+(state.players.filter(p=>p.team===t).map(p=>esc(p.name)).join(', ')||'')+'</div></div>').join('');return '<div class="ppt-stage finale-stage">'+confetti()+'<div class="ppt-ribbon"><div class="ribbon-rounded" aria-hidden="true"></div><div class="ribbon-caption"><span>Christmas Trivia:</span><span>Quiz Complete!</span></div></div><h1 class="ppt-final">'+(w==='draw'?"IT'S A TIE! CONGRATULATIONS TO BOTH TEAMS!":'CONGRATULATIONS '+teamLabel(w)+'!')+'</h1><div class="winning-members">'+names+'</div><div class="final-tally"><div class="final-tally-title">FINAL SCORES</div><div class="final-tally-grid"><div class="final-tally-team final-a'+(w==='A'?' final-winner-flash':'')+'"><span>'+teamLabel('A')+'</span><strong>'+a+'</strong><small>POINTS</small></div><div class="final-tally-team final-b'+(w==='B'?' final-winner-flash':'')+'"><span>'+teamLabel('B')+'</span><strong>'+b+'</strong><small>POINTS</small></div></div></div></div>'}
+function question(){const q=state.question,values=clueWords(q);return '<div class="ppt-question '+(values.length?'word-mode':'definition-mode')+'">'+banner(q.round)+questionPanel(q)+pictureClue(q)+(values.length?'<div class="ppt-words" style="grid-template-columns:repeat('+values.length+',minmax(0,1fr))">'+values.map(w=>'<div class="ppt-hex">'+esc(w)+'</div>').join('')+'</div>':'')+'</div>'}
+function results(){const r=state.results,q=state.question,options=choicesFor(q),values=options.length?options:r.completed||[];return '<div class="ppt-stage '+(values.length?'word-slide':'definition-slide')+' '+(options.length?'choice-slide ':'')+'category-'+q.round+' results-stage"><div class="ppt-question '+(values.length?'word-mode':'definition-mode')+'">'+banner(q.round)+questionPanel(q)+pictureClue(q)+(values.length?'<div class="ppt-words" style="grid-template-columns:repeat('+values.length+',minmax(0,1fr))">'+values.map(w=>'<div class="ppt-hex revealed '+(options.length?(w===r.correct?'correct-choice':'incorrect-choice'):'')+'">'+esc(w)+'</div>').join('')+'</div>':'')+'</div>'+((q.round>=3||q.type==='boolean'||q.type==='picture')?'<div class="ppt-answer answer-green">'+esc(r.correct)+'</div>':'')+'<div class="ppt-outcome">'+outcomeText(r)+'</div><div class="ppt-fast">⚡ FASTEST CORRECT: '+fastestText(r)+'</div>'+scores()+'</div>'}
+function finale(){
+ const w=winningTeam(),winner=leaderboard()[0],teamWinners=w==='draw'?['A','B']:[w];
+ const title=individualMode()?(winner&&winner.correct?'Congratulations '+nick(winner)+'!':'Quiz complete!'):(w==='draw'?"It's a tie! Congratulations to both teams!":'Congratulations '+teamLabel(w)+'!');
+ const teamCards=individualMode()?'':'<div class="upgrade-team-finals">'+['A','B'].map(t=>'<div class="final-tally-team final-'+t.toLowerCase()+(teamWinners.includes(t)?' final-winner-flash':'')+'"><span>'+teamLabel(t)+(teamWinners.includes(t)?' · WINNER':'')+'</span><strong>'+points(state.scores[t])+'</strong><small>POINTS</small>'+(teamWinners.includes(t)?'<div class="member-list">'+state.players.filter(p=>p.team===t).map(nick).join(', ')+'</div>':'')+'</div>').join('')+'</div>';
+ return '<section class="upgrade-finale">'+confetti()+'<p class="final-kicker">QUIZ COMPLETE</p><h1>'+title+'</h1>'+teamCards+'<h2>Top 3 players</h2>'+podium()+'</section>';
+}
 function sectionScreen(){return '<div class="ppt-stage opening-stage section-slide"><div class="title-hex"><span>Christmas Trivia - '+state.sectionRound+'</span></div>'+triviaTwoReminder()+'</div>'}
-function screen(){if(state.phase==='lobby')return '<div class="ppt-stage opening-stage intro-slide"><div class="title-hex"><span>Christmas Trivia</span></div></div>';if(state.phase==='section')return sectionScreen();if(state.phase==='finished')return finale();if(state.phase==='results')return results();return '<div class="ppt-stage '+(state.question.words?.length?'word-slide':'definition-slide')+' '+(state.question.type==='choice'?'choice-slide':'')+'">'+question()+'<div class="ppt-count"><span class="timer" id="clock"></span></div>'+scores()+'</div>'}
+function screen(){if(state.phase==='lobby')return '<div class="ppt-stage opening-stage intro-slide"><div class="title-hex"><span>Christmas Trivia</span></div></div>';if(state.phase==='section')return sectionScreen();if(state.phase==='finished')return finale();if(state.phase==='results')return results();return '<div class="ppt-stage '+(clueWords(state.question).length?'word-slide':'definition-slide')+' '+(choicesFor(state.question).length?'choice-slide':'')+'">'+question()+'<div class="ppt-count"><span class="timer" id="clock"></span></div>'+scores()+'</div>'}
 // Standalone font-size proof: identical host content/scoreboard geometry but no live actions.
 const hostPreviewMode=new URLSearchParams(location.search).get('preview')==='longest';
 document.body.classList.toggle('single-preview-mode',hostPreviewMode);
-const hostPreviewQuestion="What do we call the act of transforming an ordinary space into something visually attractive using ornaments, lights and other embellishments?";
+const hostPreviewQuestion="Which country is traditionally associated with the origin of Christmas caroling?";
 let hostPreviewFont=56; // 48px baseline + 8px = approximately six typographic points.
 function adjustHostPreview(delta){hostPreviewFont=Math.max(44,Math.min(72,hostPreviewFont+delta));render()}
 function hostFontPreview(){
@@ -285,8 +306,16 @@ function hostSubmissionCount(final=false){const total=state.players.length,answe
 
 function hostTeamScore(t){
  const winner=state.phase==='results'&&state.results?.roundWinner===t;
- const finalWinner=state.phase==='finished'&&state.scores[t]>state.scores[t==='A'?'B':'A'];
- return '<div class="host-team-score host-team-'+t.toLowerCase()+(winner?' host-question-winner':'')+(finalWinner?' final-winner-flash':'')+'">'+(winner?'<em class="host-winner-label">WINNER</em>':'')+'<span>'+teamLabel(t)+'</span><strong>'+state.scores[t]+'</strong></div>';
+ const finalWinner=state.phase==='finished'&&winningTeam()===t;
+ return '<div class="host-team-score host-team-'+t.toLowerCase()+(winner?' host-question-winner':'')+(finalWinner?' final-winner-flash':'')+'">'+(winner?'<em class="host-winner-label">WINNER</em>':'')+'<span>'+teamLabel(t)+'</span><strong>'+points(state.scores[t])+'</strong></div>';
+}
+function scoringSetup(){
+ if(testMode)return '';
+ return '<div class="host-mode-selector"><div><strong>Scoring mode</strong><small>Choose before the quiz starts</small></div><div class="mode-choices"><button class="'+(!individualMode()?'mode-active':'')+'" onclick="host(\'mode\',{mode:\'team\'})">Teams</button><button class="'+(individualMode()?'mode-active':'')+'" onclick="host(\'mode\',{mode:\'individual\'})">Individuals</button></div></div>';
+}
+function registrationList(){
+ const rows=state.players.map(p=>'<div class="player"><b>'+nick(p)+'</b><p>'+(individualMode()?'Individual player':p.team?teamLabel(p.team):'Unassigned')+'</p>'+(individualMode()?'':'<button onclick="host(\'team\',{id:\''+p.id+'\',team:\'A\'})">'+teamLabel('A')+'</button> <button onclick="host(\'team\',{id:\''+p.id+'\',team:\'B\'})">'+teamLabel('B')+'</button>')+' <button class="remove-player" onclick="if(confirm(\'Remove this registration?\'))host(\'removePlayer\',{id:\''+p.id+'\'})">Remove</button></div>').join('');
+ return '<div class="host-registration"><h2>'+(individualMode()?'Registered players':'Assign teams')+'</h2>'+(individualMode()?'':'<p class="team-counts">'+teamLabel('A')+': '+state.players.filter(p=>p.team==='A').length+' · '+teamLabel('B')+': '+state.players.filter(p=>p.team==='B').length+' · Scoring by accuracy</p>')+'<div class="players">'+rows+'</div></div>';
 }
 function hostView(){
 if(hostPreviewMode)return hostFontPreview();
@@ -297,7 +326,7 @@ const header=active
 :'<div class="host-topbar"><div class="host-heading"><b>HOST DASHBOARD</b><small>Registration and team assignments</small></div><span class="host-info">Game PIN <strong>'+state.pin+'</strong></span><span class="host-info">Registered <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=review" target="_blank">Review All 78 Slides ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a>'+hostSoundControl()+'</div>';
 if(!active){
 const demoSetup=testMode?'<div class="demo-setup"><strong>Christmas Trivia 4 — Question 30</strong><span>Enter both player names below, one for each team. Each player then joins using the same name and Game PIN on their own device.</span><div class="test-manual-add"><input id="testPlayerA" maxlength="50" placeholder="Team A player name" aria-label="Team A player name"><button onclick="host(\'addTestPlayer\',{name:document.getElementById(\'testPlayerA\').value,team:\'A\'})">Add to Team A</button><input id="testPlayerB" maxlength="50" placeholder="Team B player name" aria-label="Team B player name"><button onclick="host(\'addTestPlayer\',{name:document.getElementById(\'testPlayerB\').value,team:\'B\'})">Add to Team B</button></div><a class="host-screen-link" href="/?view=player&test=1" target="_blank">Player registration ↗</a></div>':'';
-return '<div class="host-console host-lobby">'+header+hostFlashLabel()+demoSetup+teamNameEditor()+'<div class="host-registration"><h2>Assign Teams</h2><div class="players">'+state.players.map(p=>'<div class="player"><b>'+esc(p.name)+'</b><p>'+(p.team?teamLabel(p.team):'Unassigned')+'</p><button onclick="host(\'team\',{id:\''+p.id+'\',team:\'A\'})">'+teamLabel('A')+'</button> <button onclick="host(\'team\',{id:\''+p.id+'\',team:\'B\'})">'+teamLabel('B')+'</button></div>').join('')+'</div></div><div class="host-prestart"><label for="duration">Question timer</label><input id="duration" type="number" min="5" max="300" value="'+state.duration+'"><button class="secondary" onclick="host(\'duration\',{seconds:Number(document.getElementById(\'duration\').value)})">Save</button><button class="host-primary" onclick="host(\'start\')">Start Christmas Trivia</button></div></div>'
+return '<div class="host-console host-lobby">'+header+hostFlashLabel()+demoSetup+scoringSetup()+(individualMode()?'':teamNameEditor())+registrationList()+'<div class="host-prestart"><label for="duration">Question timer</label><input id="duration" type="number" min="5" max="300" value="'+state.duration+'"><button class="secondary" onclick="host(\'duration\',{seconds:Number(document.getElementById(\'duration\').value)})">Save</button><button class="host-primary" onclick="host(\'start\')">Start Christmas Trivia</button></div></div>'
 }
 let title='',content='',action='';
 if(state.phase==='section'){
@@ -312,16 +341,15 @@ action='<button class="host-primary" onclick="host(\'reveal\')">Close Answers & 
 }else if(state.phase==='results'){
 const r=state.results;
 title='Question '+(state.index+1)+' Results';
-content=hostSubmissionCount(true)+(state.question?.round>=3?'<div class="host-answer-label">CORRECT ANSWER</div><div class="host-answer">'+esc(r.correct)+'</div>':'')+(r.completed?.length?'<div class="host-word-row '+(state.question?.round===2?'trivia-two-options':'')+'">'+r.completed.map(w=>'<span class="'+((state.question?.round===1||state.question?.round===2&&w===r.correct)?'host-correct-choice':'')+'">'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-result-winner">'+(r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':(teamLabel(r.roundWinner)+' WINS THIS QUESTION!'))+'</div><div class="host-fastest">⚡ '+(r.fast?'Fastest: '+esc(r.fast.name)+' · '+teamLabel(r.fast.team)+' · '+r.fast.seconds.toFixed(1)+'s':'No correct answers')+'</div><div class="host-round-points">This question: '+teamLabel('A')+' +'+r.round.A+' · '+teamLabel('B')+' +'+r.round.B+'</div>';
+content=hostSubmissionCount(true)+(state.question?.round>=3?'<div class="host-answer-label">CORRECT ANSWER</div><div class="host-answer">'+esc(r.correct)+'</div>':'')+(r.completed?.length?'<div class="host-word-row '+(state.question?.round===2?'trivia-two-options':'')+'">'+r.completed.map(w=>'<span class="'+((state.question?.round===1||state.question?.round===2&&w===r.correct)?'host-correct-choice':'')+'">'+esc(w)+'</span>').join('')+'</div>':'')+'<div class="host-result-winner">'+(r.roundWinner==='draw'?'ROUND DRAW — EQUAL POINTS':(teamLabel(r.roundWinner)+' WINS THIS QUESTION!'))+'</div><div class="host-fastest">⚡ '+fastestText(r)+'</div>'+(individualMode()?'':'<div class="host-round-points">This question: '+teamLabel('A')+' +'+points(r.round.A)+' · '+teamLabel('B')+' +'+points(r.round.B)+'</div>');
 action='<button class="host-primary" onclick="host(\'next\')">'+(state.index+1===state.total?'Finish Quiz':'Next Question →')+'</button>';
 }else{
 title='Quiz Complete';
-const winner=state.scores.A===state.scores.B?'Both Teams':state.scores.A>state.scores.B?teamLabel('A'):teamLabel('B');
-const winningTeams=state.scores.A===state.scores.B?['A','B']:[state.scores.A>state.scores.B?'A':'B'];const memberSummary=winningTeams.map(t=>'<div class="host-winner-group"><strong>'+teamLabel(t)+'</strong><div>'+state.players.filter(p=>p.team===t).map(p=>esc(p.name)).join(', ')+'</div></div>').join('');content='<div class="host-completion">'+confetti()+'<div class="host-section-title">Congratulations '+winner+'!</div><p class="host-muted">Final scores</p><div class="host-winner-members"><h3>Winning team members</h3>'+memberSummary+'</div></div>';
+content=finale();
 }
 const timerControl=['section','results'].includes(state.phase)?'<div class="host-timer-control"><label for="duration">Next timer</label><input id="duration" type="number" min="5" max="300" value="'+state.duration+'"><button class="secondary" onclick="host(\'duration\',{seconds:Number(document.getElementById(\'duration\').value)})">Save</button></div>':'';
 const reset='<button class="host-reset" onclick="if(confirm(\'Reset quiz and registered players?\')){host(\'reset\');localStorage.removeItem(\'qm_player\'+sessionSuffix);localStorage.removeItem(\'qm_token\'+sessionSuffix)}">Reset quiz</button>';
-return '<div class="host-console host-active">'+header+'<div class="host-main"><div class="host-content">'+hostFlashLabel()+'<h2>'+title+'</h2>'+content+'</div><aside class="host-sidebar"><div class="host-side-title">CUMULATIVE SCORES</div>'+hostTeamScore('A')+hostTeamScore('B')+'<div class="host-side-note">'+state.players.length+' registered players</div><details class="host-team-rename-details"><summary>Rename Teams</summary>'+teamNameEditor()+'</details></aside></div><div class="host-controls">'+timerControl+action+reset+'</div></div>'
+return '<div class="host-console host-active">'+header+'<div class="host-main"><div class="host-content">'+hostFlashLabel()+'<h2>'+title+'</h2>'+content+'</div><aside class="host-sidebar"><div class="host-side-title">CUMULATIVE SCORES</div>'+(individualMode()?individualScores():hostTeamScore('A')+hostTeamScore('B'))+'<div class="host-side-note">'+state.players.length+' registered players</div>'+(individualMode()?'':'<details class="host-team-rename-details"><summary>Rename Teams</summary>'+teamNameEditor()+'</details>')+'</aside></div><div class="host-controls">'+timerControl+action+reset+'</div></div>'
 }
 function quizTitle(){return "Christmas Trivia"}
 function participantSlide(q,revealed=false){
@@ -350,36 +378,36 @@ function participantIntro(label){
 }
 function playerView(){
  const p=state.players.find(x=>x.id===playerId);
- if(!p||!playerToken)return `<div class="player-app"><div class="mobile-card"><p class="eyebrow">${quizTitle().toUpperCase()}</p><h2>${testMode?'Join the one-question test':'Join the game'}</h2>
-  <label for="name">Your name</label><input id="name" maxlength="50" placeholder="${testMode?'Exactly as entered by Host':'Full name'}">
-  ${testMode?'':`<label for="phone">Mobile number</label><input id="phone" inputmode="tel" placeholder="Your mobile number" autocomplete="tel">`}
-  <label for="pin">Game PIN</label><input id="pin" inputmode="numeric" maxlength="6" value="${esc(state.pin)}" readonly aria-readonly="true">
-  <button class="submit-button" onclick="join()">Join quiz</button><p class="muted">${testMode?'The Host must add your name first. Enter the same spelling as on the Host screen. The Game PIN is automatic.':'Enter your name and mobile number. The Game PIN is filled in automatically.'}</p></div></div>`;
- const head=`<div class="mobile-head"><div><small>${quizTitle().toUpperCase()}</small><strong>${esc(p.name)}</strong></div><span class="team-chip team-chip-${p.team||'waiting'}">${p.team?teamLabel(p.team):'Unassigned'}</span></div>`;
- if(state.phase==='lobby')return `<div class="player-app">${head}${participantIntro(quizTitle())}<div class="mobile-card centered"><h2>Ready to play?</h2><p>${p.team?'You are in '+teamLabel(p.team):'The Host will assign your team'}</p><p class="muted">Waiting for the Host to start.</p></div></div>`;
- if(state.phase==='section'){
-  const name=quizTitle()==='Christmas Trivia'?'Christmas Trivia - '+state.sectionRound:'Word Challenge '+state.sectionRound;
-  return `<div class="player-app">${head}${participantIntro(name)}<div class="mobile-card centered"><p class="eyebrow">NEXT CATEGORY</p><p class="muted">The Host will begin the next question.</p></div></div>`;
- }
- if(state.phase==='finished')return `<div class="player-app player-finale">${finale()}</div>`;
- const q=state.question,revealed=state.phase==='results',done=submittedFor===state.index;
- const bar=`<div class="participant-timer-bar"><span>${quizTitle()==='Christmas Trivia'?'Trivia':'Challenge'} ${q.round} · Question ${state.index+1} of ${state.total}</span>${revealed?'<span>ANSWER REVEALED</span>':'<span class="timer" id="clock"></span>'}</div>`;
+ if(!p||!playerToken)return `<div class="player-app upgrade-player"><form class="mobile-card join-card" onsubmit="event.preventDefault();join()"><p class="eyebrow">${esc(quizTitle())}</p><h2>Ready to play?</h2><label for="name">First name</label><input id="name" maxlength="40" placeholder="${testMode?'As entered by Host':'Your first name'}" autocomplete="given-name" required><input type="hidden" id="pin" value="${esc(state.pin)}"><button type="submit" class="submit-button">Join quiz</button><p class="muted">Game PIN is automatic.${testMode?' Ask the Host to add your name first.':' Your unique nickname is assigned when you join.'}</p></form></div>`;
+ const head=`<div class="mobile-head"><div><small>${esc(quizTitle())}</small><strong>${nick(p)}</strong></div><span class="team-chip team-chip-${p.team||'waiting'}">${individualMode()?'Individual':p.team?teamLabel(p.team):'Unassigned'}</span></div>`;
+ if(state.phase==='lobby'||state.phase==='section')return `<div class="player-app upgrade-player">${head}${participantIntro(state.phase==='lobby'?quizTitle():challengeLabel(state.sectionRound))}<div class="mobile-card centered"><h2>${state.phase==='lobby'?'You’re in!':'Get ready!'}</h2><p>${state.phase==='lobby'&&!individualMode()&&!p.team?'The Host will assign your team.':'Waiting for the Host to begin.'}</p></div></div>`;
+ if(state.phase==='finished')return `<div class="player-app upgrade-player player-finale">${head}${finale()}</div>`;
+ const q=state.question,r=state.results,revealed=state.phase==='results',done=submittedFor===state.index,options=choicesFor(q);
+ const modeLabel=options.length?(q.type==='boolean'?'TRUE OR FALSE':'SELECT AN ANSWER'):q.clue?'PICTURE PUZZLE':'TYPE YOUR ANSWER';
+ const choices=options.length?`<div class="mobile-options">${options.map((word,i)=>`<button type="button" class="mobile-option ${selected===word?'selected':''} ${revealed&&word===r.correct?'correct-option':''}" onclick="choose(${i})" aria-pressed="${selected===word}" ${done||revealed?'disabled':''}>${esc(word)}</button>`).join('')}</div>`:'';
+ const words=!options.length&&q.words?.length?`<div class="mobile-clue-words">${(revealed&&r.completed?.length?r.completed:q.words).map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:'';
+ const question=`<div class="mobile-question-card"><div class="mobile-question-meta"><span>${state.index+1} / ${state.total} · ${modeLabel}</span>${revealed?'<span>REVEALED</span>':'<span class="timer" id="clock"></span>'}</div><div class="progress-track"><div style="width:${(state.index+1)/state.total*100}%"></div></div><h2>${esc(q.prompt)}</h2>${pictureClue(q)}${words}${choices}</div>`;
  let controls='';
- if(revealed)controls=''; // Results, fastest player and both scores now share the one visible presentation, with no redundant waiting panel.
- else if(done)controls=`<div class="mobile-card participant-entry"><div class="mobile-success">✓ Your answer has been submitted.</div><p class="muted">Waiting for the results.</p></div>`;
- else if(q.type==='choice')controls=`<div class="mobile-card participant-entry"><h2>Submit your answer</h2><p class="input-note">Select one of the three answer shapes on the presentation, then submit.</p><div class="participant-selected">Your selection: <strong>${selected?esc(selected):'None selected'}</strong></div><button class="submit-button" onclick="submitAnswer()" ${selected?'':'disabled'}>Submit answer</button></div>`;
- else controls=`<form class="mobile-card participant-entry participant-answer-form" onsubmit="event.preventDefault();submitAnswer()"><label class="answer-label" for="textanswer">Your answer</label><input id="textanswer" maxlength="75" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Type your answer" value="${esc(selected)}" oninput="this.value=this.value.replace(/[^a-zA-Z ]/g,'').slice(0,75);selected=this.value"><p class="input-note">Letters and spaces only, maximum 75 characters.</p><button type="submit" class="submit-button" ontouchstart="event.preventDefault();submitAnswer()">Submit answer</button></form>`;
- return `<div class="player-app player-game ${revealed?'player-results':'player-question'}">${head}<div class="participant-game-layout"><div class="participant-display">${bar}${participantSlide(q,revealed)}</div>${controls}</div></div>`;
+ if(revealed)controls=`<div class="mobile-card reveal-card"><small>CORRECT ANSWER</small><h2>${esc(r.correct)}</h2><p>${outcomeText(r)}</p><p>⚡ ${fastestText(r)}</p>${individualMode()?individualScores():`<div class="mobile-team-results">${['A','B'].map(t=>`<div><b>${teamLabel(t)}</b><strong>${points(state.scores[t])}</strong><small>+${points(r.round[t])} this question</small></div>`).join('')}</div>`}</div>`;
+ else if(done)controls='<div class="mobile-card participant-entry"><div class="mobile-success">✓ Answer submitted</div><p class="muted">You can review the question while you wait.</p></div>';
+ else controls=`<form class="mobile-card participant-entry participant-answer-form upgrade-answer" onsubmit="event.preventDefault();submitAnswer()">
+ ${options.length?'':`<label for="textanswer">Your answer</label><input id="textanswer" type="text" maxlength="75" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Type your answer" value="${esc(selected)}" oninput="selected=this.value" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();submitAnswer()}">`}
+ <div class="answer-feedback" role="status"></div><button type="submit" class="submit-button" ${options.length&&!selected?'disabled':''}>Submit answer</button></form>`;
+ return `<div class="player-app upgrade-player player-game ${revealed?'player-results':'player-question'}">${head}<div class="upgrade-game">${question}${controls}</div></div>`;
 }
-function choose(i){if(state.phase!=='question'||submittedFor===state.index||submittingAnswer)return;selected=state.question.choices[i];document.querySelectorAll('.participant-pick').forEach((node,index)=>{node.classList.toggle('selected',index===i);node.setAttribute('aria-pressed',String(index===i))});const label=document.querySelector('.participant-selected strong');if(label)label.textContent=selected;const button=document.querySelector('.participant-entry .submit-button');if(button)button.disabled=false;}
-let joiningQuiz=false;
+function choose(i){
+ if(state.phase!=='question'||submittedFor===state.index||submittingAnswer)return;
+ selected=choicesFor(state.question)[i];
+ document.querySelectorAll('.mobile-option').forEach((node,index)=>{node.classList.toggle('selected',index===i);node.setAttribute('aria-pressed',String(index===i))});
+ const button=document.querySelector('.participant-entry .submit-button');if(button)button.disabled=false;
+}
 async function join(){
  if(joiningQuiz)return;
- const name=document.getElementById('name')?.value.trim()||'',phone=document.getElementById('phone')?.value||'',pin=state.pin;
+ const name=document.getElementById('name')?.value.trim()||'',pin=state.pin;
  const button=document.querySelector('.player-app .submit-button');
  joiningQuiz=true;if(button){button.disabled=true;button.textContent='Joining…';}
  try{
-  const r=await api({op:'join',name,phone,pin});
+  const r=await api({op:'join',name,pin});
   playerId=r.id;playerToken=r.token;
   localStorage.setItem('qm_player'+sessionSuffix,playerId);localStorage.setItem('qm_token'+sessionSuffix,playerToken);
   if(state.pin===pin&&!state.players.some(p=>p.id===playerId))state={...state,players:[...state.players,r.player||{id:playerId,name,team:null}]};
@@ -389,26 +417,20 @@ async function join(){
 }
 async function submitAnswer(){
  if(submittingAnswer||!state||state.phase!=='question'||submittedFor===state.index)return;
- // Read the latest value directly from the input: mobile Safari may not have
- // committed its last input event before the first Submit tap.
- const field=document.getElementById('textanswer');
- const answer=(state.question?.type==='choice'?selected:(field?.value??selected)).trim();
- if(!answer)return alert('Enter or select an answer');
- if(state.question.type!=='choice'&&!/^[a-zA-Z ]{1,75}$/.test(answer))
-  return alert('Letters and spaces only, maximum 75 characters');
+ const field=document.getElementById('textanswer'),q=state.question,index=state.index,pin=state.pin;
+ const answer=(choicesFor(q).length?selected:(field?.value??selected)).trim();
+ const feedback=document.querySelector('.answer-feedback');
+ if(!answer){if(feedback)feedback.textContent='Enter or select an answer.';return}
  submittingAnswer=true;
- const submitButton=document.querySelector('.participant-entry .submit-button');
- if(submitButton){submitButton.disabled=true;submitButton.textContent='Submitting…'}
+ const button=document.querySelector('.participant-entry .submit-button');if(button){button.disabled=true;button.textContent='Submitting…'}
  try{
-  await api({op:'answer',id:playerId,token:playerToken,answer});
-  selected=answer;submittedFor=state.index;
-  if(field)field.blur();
-  render();
+  await api({op:'answer',id:playerId,token:playerToken,answer,questionId:q.id,pin});
+  if(state.pin===pin&&state.index===index){selected=answer;submittedFor=index;localStorage.setItem('qm_answered'+sessionSuffix,pin+':'+index);if(field)field.blur();render()}
  }catch(e){
-  if(e.message==='Already answered'){submittedFor=state.index;render()}
-  else{if(submitButton){submitButton.disabled=false;submitButton.textContent='Submit answer'}alert(e.message)}
- }finally{submittingAnswer=false}
+  if(state.pin===pin&&state.index===index){if(feedback)feedback.textContent=e.message;if(button){button.disabled=false;button.textContent='Submit answer'}}
+ }finally{if(state.pin===pin&&state.index===index)submittingAnswer=false}
 }
+
 /* Independent, host-authenticated slide review. The live quiz is never started or changed. */
 let reviewQuestions=[],reviewSlides=[],reviewPosition=0,reviewError='',reviewLoading=false,reviewControlsHidden=false;
 function makeReviewSlides(questions){
@@ -472,10 +494,10 @@ function reviewSlideHTML(slide){
  if(slide.type==='answer'){
   // Reuse the exact live answer slide layout and highlight colours; exclude invented player results.
   return results().replace('ROUND DRAW — EQUAL POINTS','ANSWER REVEAL — PREVIEW ONLY')
-    .replace('⚡ FASTEST CORRECT: No correct answer submitted','⚡ FASTEST CORRECT: Displayed during live gameplay');
+    .replace('⚡ FASTEST CORRECT: No correct answers','⚡ FASTEST CORRECT: Displayed during live gameplay');
  }
  if(slide.type==='final'){
-  return finale().replace("IT'S A TIE! CONGRATULATIONS TO BOTH TEAMS!",'CONGRATULATIONS TO BOTH TEAMS!').replace('FINAL SCORES','FINAL SCORE DISPLAY — PREVIEW');
+  return finale().replace('No correct answers yet.','Individual podium appears during live gameplay.');
  }
  return screen();
 }
@@ -610,14 +632,16 @@ function applyQuizState(incoming){
  const old=state;
  state=incoming;
  syncMusic();
- if(old?.index!==state.index){selected='';submittedFor=-1;submittingAnswer=false}
- const preserveTyping=view==='player'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&(!!document.getElementById('textanswer')||submittingAnswer);
+ if(old?.index!==state.index||old?.pin!==state.pin){selected='';submittedFor=-1;submittingAnswer=false}
+ if(view==='player'&&localStorage.getItem('qm_answered'+sessionSuffix)===state.pin+':'+state.index)submittedFor=state.index;
+ const preserveTyping=view==='player'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&old.pin===state.pin&&!!document.querySelector('.upgrade-game');
  const preserveProjection=view==='screen'&&old&&old.phase===state.phase&&old.index===state.index&&old.sectionRound===state.sectionRound;
  const preserveHostQuestion=view==='host'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&old.endsAt===state.endsAt&&old.players.length===state.players.length&&document.getElementById('host-submission-count');
  const registrationPin=view==='player'&&document.getElementById('pin');
- if(registrationPin&&!(playerToken&&state.players.some(p=>p.id===playerId))){registrationPin.value=state.pin;}
+ if(registrationPin&&!(playerToken&&state.players.some(p=>p.id===playerId))&&state.phase==='lobby'){registrationPin.value=state.pin;}
  else if(preserveHostQuestion){const count=document.getElementById('host-submission-count').querySelector('strong');if(count)count.textContent=(state.answered||0)+' / '+state.players.length;tick();}
  else if(!preserveTyping&&!preserveProjection)render();else tick();
+ if(view==='player'&&state.phase==='question'&&playerToken&&(!old||old.index!==state.index||old.phase!=='question')){const pin=state.pin,index=state.index;api({op:'playerStatus',id:playerId,token:playerToken}).then(r=>{if(r.submitted&&state.pin===pin&&state.index===index&&submittedFor!==index){submittedFor=index;render()}}).catch(()=>{});}
  syncMusic();
 }
 function showConnectionProblem(){
@@ -658,3 +682,4 @@ requestAnimationFrame(presentationClock);
 if(hostPreviewMode)render();
 if(reviewMode){if(hostKey)loadReviewQuestions();else renderReview()}
 window.addEventListener('resize',()=>{fitRibbonCaptions();fitQuestionText()});
+
