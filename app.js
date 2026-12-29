@@ -4,9 +4,10 @@ const endpointPrefix=testMode?'/test':'';
 let view=new URLSearchParams(location.search).get('view')||'host';
 const reviewMode=view==='review';
 let state=null,playerId=localStorage.getItem('qm_player'+sessionSuffix)||'',playerToken=localStorage.getItem('qm_token'+sessionSuffix)||'',hostKey=sessionStorage.getItem('qm_host')||'',selected='',submittedFor=-1,lastResult=-1,submittingAnswer=false,joiningQuiz=false;
+let hostAuthenticated=false,hostLoginPending=false,hostLoginError='';
 const el=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function setView(v){document.querySelectorAll('.quiz-full-bleed-guide').forEach(n=>n.remove());if(v==='player'){stopAllQuizAudio()}view=v;history.replaceState(null,'','?view='+v+(testMode?'&test=1':''));document.body.classList.toggle('screen-mode',v==='screen');document.body.classList.toggle('player-mode',v==='player');render()}
+function setView(v){document.querySelectorAll('.quiz-full-bleed-guide').forEach(n=>n.remove());if(v==='player'){stopAllQuizAudio()}view=v;history.replaceState(null,'','?view='+v+(testMode?'&test=1':''));document.body.classList.toggle('screen-mode',v==='screen');document.body.classList.toggle('player-mode',v==='player');if(v==='host'&&hostKey&&!hostAuthenticated&&!hostLoginPending&&!hostPreviewMode)verifyHostLogin(hostKey,false);render()}
 async function launchSlideshow(){
  // Fullscreen requires a direct tap/click in supported browsers.
  try{
@@ -28,13 +29,13 @@ document.body.classList.toggle('test-big-screen',testMode&&view==='screen');
 document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('slideshow-playing',!!document.fullscreenElement);if(state)render()});
 
 async function api(b){const r=await fetch(endpointPrefix+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
-async function host(op,extra={}){if(soundEnabled&&audioContext?.state!=='running')audioContext?.resume().catch(()=>{});try{await api({op,hostKey,...extra})}catch(e){alert(e.message);if(e.message==='Incorrect host key'){sessionStorage.removeItem('qm_host');stopAllQuizAudio();hostKey='';render()}}}
+async function host(op,extra={}){if(!hostAuthenticated){render();return}if(soundEnabled&&audioContext?.state!=='running')audioContext?.resume().catch(()=>{});try{await api({op,hostKey,...extra})}catch(e){alert(e.message);if(e.message==='Incorrect host key'){sessionStorage.removeItem('qm_host');stopAllQuizAudio();hostKey='';hostAuthenticated=false;hostLoginError='Incorrect Host password. Please enter the password for this quiz service.';render()}}}
 let audioContext=null,soundEnabled=false,lastTickKey='',victoryPlayedFor=null;
 const wordTracks=["suspense-audio.mp3","correct-answer.b64","congratulatory-track2.mp3","word-dashboard-background.mp3","word-category-background.mp3"];
 const trackLoads=new Map();
 let activeMusic=null,musicGeneration=0,desiredMusicKey='',victorySource=null;
 let pendingMusicKey='',musicResumePending=false,musicRetryAt=0;
-function audioAllowed(){return view==='screen'||reviewMode||(view==='host'&&!hostPreviewMode&&!!hostKey)}
+function audioAllowed(){return view==='screen'||reviewMode||(view==='host'&&!hostPreviewMode&&hostAuthenticated&&!!hostKey)}
 function loadWordTrack(filename){
  if(trackLoads.has(filename))return trackLoads.get(filename);
  const p=fetch('/'+encodeURIComponent(filename)).then(async r=>{if(!r.ok)throw Error('Audio HTTP '+r.status+' '+filename);if(!filename.endsWith('.b64'))return r.arrayBuffer();const raw=atob((await r.text()).trim());return Uint8Array.from(raw,ch=>ch.charCodeAt(0)).buffer;}).then(b=>audioContext.decodeAudioData(b)).catch(e=>{trackLoads.delete(filename);throw e});
@@ -305,7 +306,21 @@ function hostTeamScore(t){
  const finalWinner=state.phase==='finished'&&winningTeam()===t;
  return '<div class="host-team-score host-team-'+t.toLowerCase()+(winner?' host-question-winner':'')+(finalWinner?' final-winner-flash':'')+'">'+(winner?'<em class="host-winner-label">WINNER</em>':'')+'<span>'+teamLabel(t)+'</span><strong>'+points(state.scores[t])+'</strong></div>';
 }
-function loginHost(){const key=document.getElementById('hostkey').value;if(!key)return;hostKey=key;sessionStorage.setItem('qm_host',hostKey);enableSound();render()}
+function loginHost(){const key=document.getElementById('hostkey')?.value.trim()||'';if(!key){hostLoginError='Enter the Host password.';render();return}verifyHostLogin(key,true)}
+async function verifyHostLogin(key,withSound){
+ if(hostLoginPending)return;
+ hostAuthenticated=false;hostLoginPending=true;hostLoginError='';
+ if(withSound){try{audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();audioContext.resume().catch(()=>{})}catch(e){}}
+ render();
+ try{
+  await api({op:'hostLogin',hostKey:key});
+  hostKey=key;hostAuthenticated=true;sessionStorage.setItem('qm_host',hostKey);
+ }catch(e){
+  hostKey='';hostAuthenticated=false;sessionStorage.removeItem('qm_host');stopAllQuizAudio();
+  hostLoginError=e.message==='Incorrect host key'?'Incorrect Host password. Use the HOST_KEY for this quiz service in Render.':'Could not verify the password. Please try again.';
+ }finally{hostLoginPending=false;render()}
+ if(hostAuthenticated&&withSound&&view==='host')enableSound();
+}
 function scoringSetup(){
  if(testMode)return '';
  return '<div class="host-mode-selector"><div><strong>Scoring mode</strong><small>Choose before the quiz starts</small></div><div class="mode-choices"><button class="'+(!individualMode()?'mode-active':'')+'" onclick="host(\'mode\',{mode:\'team\'})">Teams</button><button class="'+(individualMode()?'mode-active':'')+'" onclick="host(\'mode\',{mode:\'individual\'})">Individuals</button></div></div>';
@@ -316,7 +331,7 @@ function registrationList(){
 }
 function hostView(){
 if(hostPreviewMode)return hostFontPreview();
-if(!hostKey)return '<div class="panel"><h2>Host login</h2><p>Enter the private host password set in Render.</p><input id="hostkey" type="password" placeholder="Host password"><button onclick="loginHost()">Open dashboard</button></div>';
+if(!hostAuthenticated)return '<div class="panel"><h2>Host login</h2><p>Enter the private host password set in Render for this quiz service.</p>'+(hostLoginError?'<p role="alert" style="color:#ff8787">'+esc(hostLoginError)+'</p>':'')+'<form onsubmit="event.preventDefault();loginHost()"><input id="hostkey" type="password" placeholder="Host password" autocomplete="current-password" '+(hostLoginPending?'disabled':'')+'><button type="submit" '+(hostLoginPending?'disabled':'')+'>'+(hostLoginPending?'Verifying…':'Open dashboard')+'</button></form></div>';
 const active=state.phase!=='lobby';
 const header=active
 ?'<div class="host-topbar"><div class="host-heading"><b>'+ (testMode?'ONE-QUESTION LIVE TEST':'HOST CONTROL') +'</b><small>Word Challenge '+state.sectionRound+' · '+(state.phase==='finished'?'Complete':'Question '+(state.index+1)+' / '+state.total)+'</small></div><span class="host-info">PIN <strong>'+state.pin+'</strong></span><span class="host-info">Players <strong>'+state.players.length+' / '+state.capacity+'</strong></span><a class="host-screen-link" href="/?view=screen'+(testMode?'&test=1':'')+'" target="_blank">Presentation ↗</a><a class="host-preview-link" href="/?view=review" target="_blank">Review All 78 Slides ↗</a><a class="host-preview-link" href="/?view=host&preview=longest" target="_blank">Font Preview ↗</a>'+hostSoundControl()+'</div>'
@@ -613,6 +628,7 @@ function applyQuizState(incoming){
  syncMusic();
  if(old?.index!==state.index||old?.pin!==state.pin){selected='';submittedFor=-1;submittingAnswer=false}
  if(view==='player'&&localStorage.getItem('qm_answered'+sessionSuffix)===state.pin+':'+state.index)submittedFor=state.index;
+ if(view==='host'&&!hostPreviewMode&&!hostAuthenticated&&document.getElementById('hostkey'))return;
  const preserveTyping=view==='player'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&old.pin===state.pin&&!!document.querySelector('.upgrade-game');
  const preserveProjection=view==='screen'&&old&&old.phase===state.phase&&old.index===state.index&&old.sectionRound===state.sectionRound;
  const preserveHostQuestion=view==='host'&&old?.phase==='question'&&state.phase==='question'&&old.index===state.index&&old.endsAt===state.endsAt&&old.players.length===state.players.length&&document.getElementById('host-submission-count');
@@ -660,5 +676,6 @@ function presentationClock(){if(audioAllowed())tick();requestAnimationFrame(pres
 requestAnimationFrame(presentationClock);
 
 if(hostPreviewMode)render();
+if(view==='host'&&!hostPreviewMode&&hostKey)verifyHostLogin(hostKey,false);
 if(reviewMode){if(hostKey)loadReviewQuestions();else renderReview();}
 

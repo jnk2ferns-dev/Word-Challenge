@@ -73,6 +73,7 @@ if(b.op==='answer'){
  if(state.endsAt-Date.now()<=1000)pushNow();else push();return send(res,200,{ok:true})
 }
 if(b.hostKey!==HOST_KEY)return send(res,403,{error:'Incorrect host key'});
+if(b.op==='hostLogin')return send(res,200,{ok:true});
 if(b.op==='reviewQuestions')return send(res,200,{questions:allQuestions});
 if(testMode&&b.op==='addTestPlayer'){
  if(state.phase!=='lobby')return send(res,409,{error:'Reset the test before adding players'});

@@ -7,7 +7,7 @@ for(const dir of ['.']){
  const host=(g,op,extra={},code=200)=>call(g,{op,hostKey:process.env.HOST_KEY,...extra},code);
  const join=(g,name)=>call(g,{op:'join',name,pin:g.state.pin});
  const ans=(g,p,answer,code=200)=>call(g,{op:'answer',id:p.id,token:p.token,pin:g.state.pin,questionId:questions[g.state.index].id,answer},code);
- const g=createGame(questions,20);const a=join(g,'Alex'),b=join(g,'Alex'),c=join(g,'Sam');
+ const g=createGame(questions,20);assert.deepEqual(host(g,'hostLogin'),{ok:true});call(g,{op:'hostLogin',hostKey:'wrong'},403);call(g,{op:'mode',mode:'individual',hostKey:'wrong'},403);assert.equal(g.state.mode,'team');const a=join(g,'Alex'),b=join(g,'Alex'),c=join(g,'Sam');
  assert.notEqual(a.player.nickname,b.player.nickname);assert.equal('phone' in g.state.players[a.id],false);
  host(g,'team',{id:a.id,team:'A'});host(g,'team',{id:b.id,team:'A'});host(g,'team',{id:c.id,team:'B'});
  host(g,'start');host(g,'next');ans(g,a,'RED');ans(g,b,'red');ans(g,c,'RED');ans(g,a,'RED');assert.equal(g.snapshot().answered,3);
