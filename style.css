@@ -1533,3 +1533,26 @@ body.player-mode .upgrade-player .participant-opening .title-hex>span{
 .host-lobby>.host-glow-shape::before{background:#EE752D!important;}
 .host-lobby>.host-glow-shape>span{color:#000!important;font-weight:700!important;}
 body.player-mode .upgrade-player .participant-opening .title-hex>span{font-weight:700!important;}
+
+/* Uniform opening slide appearance: Host, projection/review and all participants. */
+.host-lobby>.host-glow-shape::before,
+.ppt-stage.opening-stage .title-hex::before,
+body.player-mode .upgrade-player .participant-opening .title-hex::before{
+ background:#EE752D!important;
+}
+.host-lobby>.host-glow-shape>span,
+.ppt-stage.opening-stage .title-hex>span,
+body.player-mode .upgrade-player .participant-opening .title-hex>span{
+ color:#000!important;font-weight:700!important;white-space:nowrap!important;
+ text-align:center;overflow-wrap:normal!important;word-break:normal;
+}
+.ppt-stage.opening-stage .title-hex,.host-lobby>.host-glow-shape{container-type:inline-size;}
+.ppt-stage.opening-stage .title-hex>span{max-width:78%;min-width:0;}
+@supports(font-size:1cqi){
+ .ppt-stage.opening-stage .title-hex>span{
+  font-size:min(calc(clamp(24px,4.8vw,59px) - 2pt),6.2cqi);
+ }
+ .host-lobby>.host-glow-shape>span{
+  font-size:min(calc(clamp(16px,2vw,23px) - 2pt),5.8cqi);
+ }
+}
