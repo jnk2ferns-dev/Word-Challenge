@@ -31,14 +31,33 @@ document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle
 async function api(b){const r=await fetch(endpointPrefix+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
 async function host(op,extra={}){if(!hostAuthenticated){render();return}if(soundEnabled&&audioContext?.state!=='running')audioContext?.resume().catch(()=>{});try{await api({op,hostKey,...extra})}catch(e){alert(e.message);if(e.message==='Incorrect host key'){sessionStorage.removeItem('qm_host');stopAllQuizAudio();hostKey='';hostAuthenticated=false;hostLoginError='Incorrect Host password. Please enter the password for this quiz service.';render()}}}
 let audioContext=null,soundEnabled=false,lastTickKey='',victoryPlayedFor=null;
-const wordTracks=["suspense-audio.mp3","correct-answer.b64","congratulatory-track2.mp3","word-dashboard-background.mp3","word-category-background.mp3"];
+const wordTracks={opening:'wc11-opening.mp3',reveal:'wc11-reveal.mp3',finale:'wc11-finale.mp3',categories:[null,'wc11-category-1.mp3','wc11-category-2.mp3','wc11-category-3.mp3','wc11-category-4.mp3'],questions:[null,'wc11-question-1.mp3','wc11-question-2.mp3','wc11-question-3.mp3','wc11-question-4.mp3']};
 const trackLoads=new Map();
 let activeMusic=null,musicGeneration=0,desiredMusicKey='',victorySource=null;
 let pendingMusicKey='',musicResumePending=false,musicRetryAt=0;
+const fadingMusic=new Set();
 function audioAllowed(){return view==='screen'||reviewMode||(view==='host'&&!hostPreviewMode&&hostAuthenticated&&!!hostKey)}
+// Build a native loop region with a sample-level equal-power end/start crossfade.
+// The original opening plays once, then loopStart skips the already mixed-in head.
+// No setInterval restart is needed, even with extended question timers.
+function prepareWordLoop(buffer,filename){
+ const rate=buffer.sampleRate,trim=filename===wordTracks.finale?Math.min(1.05,buffer.duration/10):0;
+ const end=Math.max(2,Math.min(buffer.length,Math.round((buffer.duration-trim)*rate)));
+ const overlap=Math.max(2,Math.min(Math.floor(end/8),Math.round(3*rate)));
+ if(end<=overlap*2)return {buffer,loopStart:0,loopEnd:buffer.duration};
+ for(let ch=0;ch<buffer.numberOfChannels;ch++){
+  const samples=buffer.getChannelData(ch);
+  for(let n=0;n<overlap;n++){
+   const theta=(n/(overlap-1))*Math.PI/2;
+   const at=end-overlap+n;
+   samples[at]=samples[at]*Math.cos(theta)+samples[n]*Math.sin(theta);
+  }
+ }
+ return {buffer,loopStart:overlap/rate,loopEnd:end/rate};
+}
 function loadWordTrack(filename){
  if(trackLoads.has(filename))return trackLoads.get(filename);
- const p=fetch('/'+encodeURIComponent(filename)).then(async r=>{if(!r.ok)throw Error('Audio HTTP '+r.status+' '+filename);if(!filename.endsWith('.b64'))return r.arrayBuffer();const raw=atob((await r.text()).trim());return Uint8Array.from(raw,ch=>ch.charCodeAt(0)).buffer;}).then(b=>audioContext.decodeAudioData(b)).catch(e=>{trackLoads.delete(filename);throw e});
+ const p=fetch('/'+encodeURIComponent(filename)).then(r=>{if(!r.ok)throw Error('Audio HTTP '+r.status+' '+filename);return r.arrayBuffer()}).then(b=>audioContext.decodeAudioData(b)).then(buffer=>prepareWordLoop(buffer,filename)).catch(e=>{if(trackLoads.get(filename)===p)trackLoads.delete(filename);throw e});
  trackLoads.set(filename,p);return p;
 }
 function unlockAudio(){
@@ -47,83 +66,69 @@ function unlockAudio(){
   audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();
   soundEnabled=true;
   audioContext.resume().then(()=>{if(soundEnabled)syncMusic()}).catch(e=>console.warn('Audio unlock failed',e));
-  for(const track of (view==='host'?wordTracks:wordTracks.filter((_,i)=>i!==3)))loadWordTrack(track).catch(e=>console.warn(e));
   return true;
  }catch(e){return false}
 }
 function enableSound(){if(!audioAllowed())return;if(!unlockAudio()){alert('Sound unavailable on this device');return}syncMusic();render()}
+function currentMusicRound(){return Math.max(1,Math.min(4,Number(state?.question?.round||state?.sectionRound)||1))}
 function desiredMusic(){
  if(!state||!soundEnabled||!audioAllowed())return null;
- if(view==='host'&&state.phase==='lobby')return {key:'dashboard:'+state.pin,file:wordTracks[3],starter:true,dashboard:true};
- if(state.phase==='section')return {key:'category:'+state.pin+':'+state.sectionRound,file:wordTracks[4],starter:true,dashboard:true};
- if(state.phase==='finished')return {key:'finale:'+state.pin,file:wordTracks[2],finale:true};
- if(state.phase==='question')return {key:'question:'+state.pin+':'+state.index+':'+state.endsAt,file:wordTracks[0]};
- if(state.phase==='results')return {key:'result:'+state.pin+':'+state.index,file:wordTracks[1],oneShot:true};
+ const round=currentMusicRound();
+ if(state.phase==='lobby')return {key:'dashboard:'+state.pin,file:wordTracks.opening,starter:true};
+ if(state.phase==='section')return {key:'category:'+state.pin+':'+round,file:wordTracks.categories[round],starter:true};
+ if(state.phase==='finished')return {key:'finale:'+state.pin,file:wordTracks.finale,finale:true};
+ if(state.phase==='question')return {key:'question:'+state.pin+':'+state.index+':'+state.endsAt,file:wordTracks.questions[round]};
+ if(state.phase==='results')return {key:'result:'+state.pin+':'+state.index,file:wordTracks.reveal,reveal:true};
  return null;
+}
+function warmUpcoming(current){
+ const r=currentMusicRound(),nextCategory=r<4?wordTracks.categories[r+1]:wordTracks.finale;
+ const files=state?.phase==='lobby'?[wordTracks.categories[1],wordTracks.questions[1],wordTracks.reveal]:
+ state?.phase==='section'?[wordTracks.questions[r],wordTracks.reveal,nextCategory]:
+ state?.phase==='question'?[wordTracks.reveal,nextCategory,wordTracks.questions[r]]:
+ state?.phase==='results'?[wordTracks.questions[r],nextCategory,r<4?wordTracks.questions[r+1]:wordTracks.finale]:[wordTracks.opening];
+ // Retain the active and upcoming decoded buffers only, to limit mobile memory.
+ const keep=new Set([current,...files]);for(const name of trackLoads.keys())if(!keep.has(name))trackLoads.delete(name);
+ for(const file of new Set(files))if(file&&file!==current)loadWordTrack(file).catch(e=>console.warn('Audio preload failed',e));
 }
 function remainingSeconds(){return state?.phase==='question'&&state.endsAt?Math.max(0,Math.ceil((state.endsAt-Date.now())/1000)):Infinity}
 const BACKGROUND_GAIN_MULTIPLIER=1.21, COUNTDOWN_GAIN_MULTIPLIER=0.729;
 function musicLevel(){return state?.phase==='question'&&remainingSeconds()<=10?.35:1}
-function fadeStopMusic(seconds=.45){
+function disposeMusic(music){
+ if(!music)return;fadingMusic.delete(music);
+ try{music.source.stop()}catch(e){}try{music.source.disconnect();music.master.disconnect();music.output.disconnect()}catch(e){}
+}
+function fadeStopMusic(seconds=.55){
  const music=activeMusic;activeMusic=null;
  if(!music)return;
- clearInterval(music.timer);
- const t=audioContext.currentTime;
+ if(seconds<=0){disposeMusic(music);return}
+ const t=audioContext.currentTime;fadingMusic.add(music);
  try{const g=music.master.gain;if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}g.linearRampToValueAtTime(0,t+seconds)}catch(e){}
- for(const src of music.sources)try{src.stop(t+seconds+.04)}catch(e){}
- setTimeout(()=>{try{music.master.disconnect();music.output.disconnect()}catch(e){}},Math.ceil((seconds+.1)*1000));
-}
-function scheduleWordLoop(music){
- if(activeMusic!==music||!soundEnabled)return;
- const ctx=audioContext,b=music.buffer;
- if(music.oneShot){
-  if(music.started)return;music.started=true;
-  const offset=0,duration=b.duration,start=ctx.currentTime+.03;
-  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;src.connect(g).connect(music.master);
-  g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.36,start+Math.min(.06,duration/4));
-  g.gain.setValueAtTime(.36,start+Math.max(duration-.25,duration/2));g.gain.linearRampToValueAtTime(0,start+duration);
-  src.start(start,offset,duration);music.sources.add(src);
-  src.onended=()=>{music.sources.delete(src);try{src.disconnect();g.disconnect()}catch(e){}};
-  return;
- }
- const overlap=Math.min(music.dashboard?3:music.starter||music.finale?1.5:.30,b.duration/8);
- if(music.next<ctx.currentTime)music.next=ctx.currentTime+.03;
- while(music.next<ctx.currentTime+.8){
-  const offset=0,duration=b.duration-offset;
-  if(duration<=overlap)return;
-  const start=music.next,src=ctx.createBufferSource(),g=ctx.createGain();
-  src.buffer=b;src.connect(g).connect(music.master);
-  const attack=music.started?overlap:Math.min(.08,overlap);
-  if(music.dashboard){
-   // Equal-power overlap: the next source begins before the previous one ends.
-   const fadeIn=Float32Array.from({length:129},(_,i)=>.36*Math.sin(i*Math.PI/256));
-   const fadeOut=Float32Array.from({length:129},(_,i)=>.36*Math.cos(i*Math.PI/256));
-   g.gain.setValueCurveAtTime(fadeIn,start,attack);
-   g.gain.setValueCurveAtTime(fadeOut,start+duration-overlap,overlap);
-  }else{
-   g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.36,start+attack);
-   g.gain.setValueAtTime(.36,start+duration-overlap);g.gain.linearRampToValueAtTime(0,start+duration);
-  }
-  src.start(start,offset,duration);music.sources.add(src);
-  src.onended=()=>{music.sources.delete(src);try{src.disconnect();g.disconnect()}catch(e){}};
-  music.next+=duration-overlap;music.started=true;
- }
+ try{music.source.stop(t+seconds+.04)}catch(e){}
+ setTimeout(()=>disposeMusic(music),Math.ceil((seconds+.12)*1000));
 }
 function syncMusic(){
  if(!soundEnabled||!audioAllowed()||!audioContext)return;
  const wanted=desiredMusic(),key=wanted?.key||'';
  if(key===desiredMusicKey&&(pendingMusicKey===key||activeMusic?.key===key||!wanted))return;
- desiredMusicKey=key;pendingMusicKey=key;const generation=++musicGeneration;fadeStopMusic(wanted&&!wanted.oneShot&&!wanted.starter&&!wanted.finale ? .12 : .45);
- if(!wanted)return;
+ desiredMusicKey=key;pendingMusicKey=key;const generation=++musicGeneration;
+ if(!wanted){fadeStopMusic();return}
  if(victorySource){try{victorySource.stop()}catch(e){}victorySource=null}victoryPlayedFor=null;
- loadWordTrack(wanted.file).then(buffer=>{
+ // Keep the outgoing track alive until the incoming one is decoded, then overlap
+ // their fade-out and fade-in. Cached upcoming tracks transition immediately.
+ loadWordTrack(wanted.file).then(loop=>{
   if(generation!==musicGeneration||!soundEnabled||desiredMusic()?.key!==key)return;
-  const ctx=audioContext,master=ctx.createGain(),output=ctx.createGain(),t=ctx.currentTime;
-  output.gain.value=wanted.oneShot||wanted.finale?2.5:(.31/.36)*BACKGROUND_GAIN_MULTIPLIER;
-  master.connect(output).connect(ctx.destination);master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel(),t+.3);
-  const music={key,buffer,master,output,next:t+.03,sources:new Set(),timer:null,starter:!!wanted.starter,dashboard:!!wanted.dashboard,finale:!!wanted.finale,oneShot:!!wanted.oneShot,started:false};activeMusic=music;pendingMusicKey='';scheduleWordLoop(music);
-  if(!music.oneShot)music.timer=setInterval(()=>{try{scheduleWordLoop(music)}catch(e){console.warn('Music scheduling failed',e);if(activeMusic===music){desiredMusicKey='';fadeStopMusic(.05);musicRetryAt=Date.now()+500}}},100);
- }).catch(e=>{if(generation===musicGeneration){pendingMusicKey='';desiredMusicKey='';fadeStopMusic(.05);musicRetryAt=Date.now()+500;console.warn('Word Challenge soundtrack unavailable',e)}});
+  const ctx=audioContext,master=ctx.createGain(),output=ctx.createGain(),src=ctx.createBufferSource(),t=ctx.currentTime;
+  const transition=activeMusic?.key?.startsWith('question:')&&wanted.reveal?0.25:0.55;
+  output.gain.value=(wanted.reveal||wanted.finale)?2.5:(.31/.36)*BACKGROUND_GAIN_MULTIPLIER;
+  src.buffer=loop.buffer;src.loop=true;src.loopStart=loop.loopStart;src.loopEnd=loop.loopEnd;
+  src.connect(master).connect(output).connect(ctx.destination);
+  master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(.36*(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel()),t+transition);
+  src.start(t);
+  fadeStopMusic(transition);
+  activeMusic={key,file:wanted.file,buffer:loop.buffer,master,output,source:src};pendingMusicKey='';
+  warmUpcoming(wanted.file);
+ }).catch(e=>{if(generation===musicGeneration){pendingMusicKey='';desiredMusicKey='';musicRetryAt=Date.now()+500;console.warn('Word Challenge soundtrack unavailable',e)}});
 }
 function note(freq,t,dur,gain=.035,type='sine'){
  if(!audioAllowed()||!soundEnabled||!audioContext||audioContext.state!=='running')return;
@@ -133,12 +138,12 @@ function note(freq,t,dur,gain=.035,type='sine'){
 function playVictoryOnce(){syncMusic()}
 function playCorrectAnswer(){syncMusic()}
 function startSuspense(){syncMusic()}
-function stopSuspense(){desiredMusicKey='';pendingMusicKey='';++musicGeneration;fadeStopMusic()}
-function stopAllQuizAudio(){soundEnabled=false;stopSuspense();if(victorySource){try{victorySource.stop()}catch(e){}victorySource=null}if(audioContext)audioContext.suspend().catch(()=>{})}
+function stopSuspense(immediate=false){desiredMusicKey='';pendingMusicKey='';++musicGeneration;fadeStopMusic(immediate?0:.55);if(immediate)for(const music of [...fadingMusic])disposeMusic(music)}
+function stopAllQuizAudio(){soundEnabled=false;stopSuspense(true);if(victorySource){try{victorySource.stop()}catch(e){}victorySource=null}if(audioContext)audioContext.suspend().catch(()=>{})}
 function playTick(sec){
  if(!audioAllowed()||!soundEnabled||!audioContext||sec<1||sec>10)return;
  const t=audioContext.currentTime;
- if(activeMusic){const g=activeMusic.master.gain;g.cancelScheduledValues(t);g.setTargetAtTime(.35,t,.045)}
+ if(activeMusic){const g=activeMusic.master.gain;g.cancelScheduledValues(t);g.setTargetAtTime(.36*.35,t,.045)}
  note(690,t+.01,.095,.045*COUNTDOWN_GAIN_MULTIPLIER,'triangle');
 }
 function soundControl(){return ''}
@@ -538,8 +543,6 @@ function reviewGo(position){
  if(!reviewSlides.length)return;
  const next=Math.max(0,Math.min(reviewSlides.length-1,position));
  if(next===reviewPosition&&state)return;
- stopSuspense();
-
  reviewPosition=next;lastTickKey='';victoryPlayedFor=null;
  const slide=reviewSlides[reviewPosition];
  state=reviewStateFor(slide);
@@ -667,7 +670,6 @@ function maintainQuestionMusic(){
  if(audioContext.state!=='running'){if(!musicResumePending){musicResumePending=true;audioContext.resume().catch(e=>console.warn('Audio resume failed',e)).finally(()=>{musicResumePending=false})}return;}
  if(Date.now()<musicRetryAt)return;
  const wanted=desiredMusic();if(!wanted)return;
- if(!wanted.oneShot&&activeMusic?.key===wanted.key&&activeMusic.sources.size===0&&activeMusic.started&&activeMusic.next>audioContext.currentTime+.8){activeMusic.next=audioContext.currentTime+.03;}
  if(activeMusic?.key!==wanted.key&&pendingMusicKey!==wanted.key)syncMusic();
 }
 setInterval(maintainQuestionMusic,500);

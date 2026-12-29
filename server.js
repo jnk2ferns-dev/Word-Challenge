@@ -143,6 +143,7 @@ if(!testGame.questions[0])throw Error('Test question 30 missing');
 function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
 const dashboardAudio=Buffer.concat(Array.from({length:5},(_,i)=>fs.readFileSync(path.join(__dirname,'word-dashboard-part'+i+'.bin'))));
 const categoryAudio=Buffer.concat(Array.from({length:5},(_,i)=>fs.readFileSync(path.join(__dirname,'word-category-part'+i+'.bin'))));
+const wc11Audio=new Map(Object.entries({"/wc11-opening.mp3":["wc11-opening-0.bin","wc11-opening-1.bin","wc11-opening-2.bin","wc11-opening-3.bin","wc11-opening-4.bin"],"/wc11-reveal.mp3":["wc11-reveal-0.bin"],"/wc11-finale.mp3":["wc11-finale-0.bin"],"/wc11-category-1.mp3":["wc11-category-1-0.bin"],"/wc11-question-1.mp3":["wc11-question-1-0.bin"],"/wc11-category-2.mp3":["wc11-category-2-0.bin"],"/wc11-question-2.mp3":["wc11-question-2-0.bin"],"/wc11-category-3.mp3":["wc11-category-3-0.bin"],"/wc11-question-3.mp3":["wc11-question-3-0.bin"],"/wc11-category-4.mp3":["wc11-category-4-0.bin"],"/wc11-question-4.mp3":["wc11-question-4-0.bin"]}).map(([url,parts])=>[url,Buffer.concat(parts.map(name=>fs.readFileSync(path.join(__dirname,name))))]));
 const allowed=new Set(['index.html','app.js','style.css','word-challenge-1.svg','correct-answer.b64','suspense-audio.mp3','final-victory.b64','congratulatory-track2.mp3']);
 http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
@@ -151,6 +152,7 @@ http.createServer((req,res)=>{
  const test=pathname.startsWith('/test/');
  const game=test?testGame:mainGame;
  const resource=test?pathname.slice(5):pathname;
+ if(req.method==='GET'&&wc11Audio.has(resource)){const audio=wc11Audio.get(resource);res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':audio.length,'Cache-Control':'public, max-age=3600'});return res.end(audio)}
  if(req.method==='GET'&&['/word-dashboard-background.mp3','/word-category-background.mp3'].includes(resource)){const audio=resource.includes('category')?categoryAudio:dashboardAudio;res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':audio.length,'Cache-Control':'public, max-age=3600'});return res.end(audio)}
  if(req.method==='GET'&&resource==='/health')return send(res,200,{ok:true});
  if(req.method==='GET'&&resource==='/events'){
