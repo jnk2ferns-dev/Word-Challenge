@@ -97,7 +97,7 @@ function remainingSeconds(){return state?.phase==='question'&&state.endsAt?Math.
 // All music targets -22.5 LUFS; reveal targets -23 LUFS to avoid an abrupt jump.
 // Values are total linear gains; the existing master envelope provides fades.
 const TRACK_PLAYBACK_GAIN={"wc11-opening.mp3":0.30796,"wc11-reveal.mp3":0.28445,"wc11-finale.mp3":0.35727,"wc11-category-1.mp3":0.36433,"wc11-question-1.mp3":0.27958,"wc11-category-2.mp3":0.33612,"wc11-question-2.mp3":0.34794,"wc11-category-3.mp3":0.33729,"wc11-question-3.mp3":0.31477,"wc11-category-4.mp3":0.28087,"wc11-question-4.mp3":0.34002};
-const MUSIC_MASTER_GAIN=.36, COUNTDOWN_DUCK=.38, COUNTDOWN_TICK_GAIN=.043;
+const MUSIC_MASTER_GAIN=.36, COUNTDOWN_DUCK=.38, COUNTDOWN_TICK_GAIN=.0580054;
 function musicLevel(){return state?.phase==='question'&&remainingSeconds()<=10?COUNTDOWN_DUCK:1}
 function disposeMusic(music){
  if(!music)return;fadingMusic.delete(music);
