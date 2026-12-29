@@ -1524,6 +1524,12 @@ body.player-mode .upgrade-player .participant-opening .title-hex>span{
 }
 @supports (font-size:1cqi){
  body.player-mode .upgrade-player .participant-opening .title-hex>span{
-  font-size:min(calc(clamp(20px,4.5vw,42px) - 2pt),8cqi);
+  font-size:min(calc(clamp(20px,4.5vw,42px) - 2pt),7.8cqi);
  }
 }
+
+/* Opening slide titles: match Host to the existing orange opening hexagon,
+   and make participant title weight explicit across Safari/desktop browsers. */
+.host-lobby>.host-glow-shape::before{background:#EE752D!important;}
+.host-lobby>.host-glow-shape>span{color:#000!important;font-weight:700!important;}
+body.player-mode .upgrade-player .participant-opening .title-hex>span{font-weight:700!important;}
