@@ -41,6 +41,7 @@ function audioAllowed(){return view==='screen'||reviewMode||(view==='host'&&!hos
 // The original opening plays once, then loopStart skips the already mixed-in head.
 // No setInterval restart is needed, even with extended question timers.
 function prepareWordLoop(buffer,filename){
+ if(filename===wordTracks.reveal)return {buffer,loopStart:0,loopEnd:buffer.duration};
  const rate=buffer.sampleRate,trim=filename===wordTracks.finale?Math.min(1.05,buffer.duration/10):0;
  const end=Math.max(2,Math.min(buffer.length,Math.round((buffer.duration-trim)*rate)));
  const overlap=Math.max(2,Math.min(Math.floor(end/8),Math.round(3*rate)));
@@ -107,9 +108,12 @@ function fadeStopMusic(seconds=.55){
  try{music.source.stop(t+seconds+.04)}catch(e){}
  setTimeout(()=>disposeMusic(music),Math.ceil((seconds+.12)*1000));
 }
+let lastPlayedRevealKey='';
 function syncMusic(){
  if(!soundEnabled||!audioAllowed()||!audioContext)return;
  const wanted=desiredMusic(),key=wanted?.key||'';
+ if(wanted?.reveal&&key===lastPlayedRevealKey)return;
+ if(!wanted?.reveal)lastPlayedRevealKey='';
  if(key===desiredMusicKey&&(pendingMusicKey===key||activeMusic?.key===key||!wanted))return;
  desiredMusicKey=key;pendingMusicKey=key;const generation=++musicGeneration;
  if(!wanted){fadeStopMusic();return}
@@ -121,12 +125,13 @@ function syncMusic(){
   const ctx=audioContext,master=ctx.createGain(),output=ctx.createGain(),src=ctx.createBufferSource(),t=ctx.currentTime;
   const transition=activeMusic?.key?.startsWith('question:')&&wanted.reveal?0.25:0.55;
   output.gain.value=(wanted.reveal||wanted.finale)?2.5:(.31/.36)*BACKGROUND_GAIN_MULTIPLIER;
-  src.buffer=loop.buffer;src.loop=true;src.loopStart=loop.loopStart;src.loopEnd=loop.loopEnd;
+  src.buffer=loop.buffer;src.loop=!wanted.reveal;if(src.loop){src.loopStart=loop.loopStart;src.loopEnd=loop.loopEnd;}
   src.connect(master).connect(output).connect(ctx.destination);
   master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(.36*(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel()),t+transition);
   src.start(t);
   fadeStopMusic(transition);
   activeMusic={key,file:wanted.file,buffer:loop.buffer,master,output,source:src};pendingMusicKey='';
+  if(wanted.reveal){lastPlayedRevealKey=key;const music=activeMusic;src.onended=()=>{if(activeMusic===music){activeMusic=null;disposeMusic(music)}};}
   warmUpcoming(wanted.file);
  }).catch(e=>{if(generation===musicGeneration){pendingMusicKey='';desiredMusicKey='';musicRetryAt=Date.now()+500;console.warn('Word Challenge soundtrack unavailable',e)}});
 }
@@ -287,7 +292,13 @@ function finale(){
  const teamCards=individualMode()?'':'<div class="upgrade-team-finals">'+['A','B'].map(t=>'<div class="final-tally-team final-'+t.toLowerCase()+(teamWinners.includes(t)?' final-winner-flash':'')+'"><span>'+teamLabel(t)+(teamWinners.includes(t)?' · WINNER':'')+'</span><strong>'+points(state.scores[t])+'</strong><small>POINTS</small>'+(teamWinners.includes(t)?'<div class="member-list">'+state.players.filter(p=>p.team===t).map(nick).join(', ')+'</div>':'')+'</div>').join('')+'</div>';
  return '<section class="upgrade-finale">'+confetti()+'<p class="final-kicker">QUIZ COMPLETE</p><h1>'+title+'</h1>'+teamCards+'<h2>Top 3 players</h2>'+podium()+'</section>';
 }
-function sectionScreen(){return '<div class="ppt-stage opening-stage"><div class="title-hex"><span>Word Challenge '+state.sectionRound+'</span></div></div>'}
+function categoryTitleMarkup(round){
+ const n=Number(round)||1;
+ const examples={1:'TOOTH / PAINT / SHOE → BRUSH',2:'SHELL / SIDE / FOOD → SEA',3:'The act of going in → ENTRY',4:'Flying mammal / cricket equipment → BAT'};
+ const sub=n===3?'What Word Ends with “TRY”':challengeLabel(n);
+ return '<div class="category-title-copy"><div class="category-title-line">Word Challenge '+n+'</div><div class="category-subtitle-line">'+esc(sub)+'</div><div class="category-example-line">Example: '+esc(examples[n]||'')+'</div></div>';
+}
+function sectionScreen(){return '<div class="ppt-stage opening-stage category-main-stage"><div class="title-hex category-title-hex">'+categoryTitleMarkup(state.sectionRound)+'</div></div>'}
 function screen(){if(state.phase==='lobby')return '<div class="ppt-stage opening-stage intro-slide"><div class="title-hex"><span>'+esc(quizTitle())+'</span></div></div>';if(state.phase==='section')return sectionScreen();if(state.phase==='finished')return finale();if(state.phase==='results')return results();return '<div class="ppt-stage '+(clueWords(state.question).length?'word-slide':'definition-slide')+'">'+question()+'<div class="ppt-count"><span class="timer" id="clock"></span></div>'+scores()+'</div>'}
 // Standalone font-size proof: identical host content/scoreboard geometry but no live actions.
 const hostPreviewMode=new URLSearchParams(location.search).get('preview')==='longest';
@@ -302,6 +313,7 @@ async function previewFullscreen(){try{if(document.fullscreenElement){await docu
 function hostFlashLabel(){
  if(!state)return '';
  const label=state.phase==='lobby'?quizTitle():state.phase==='section'?'Word Challenge '+state.sectionRound:state.phase==='question'||state.phase==='results'?'QUESTION '+(state.index+1):'QUIZ COMPLETE';
+ if(state.phase==='section')return '<div class="host-glow-shape category-title-hex">'+categoryTitleMarkup(state.sectionRound)+'</div>';
  return '<div class="host-glow-shape"><span>'+esc(label)+'</span></div>';
 }
 function hostSubmissionCount(final=false){const total=state.players.length,answered=state.answered||0;return '<div class="host-submission-count" id="host-submission-count" aria-live="polite"><strong>'+answered+' / '+total+'</strong><span>'+(final?'FINAL ANSWERS RECEIVED':'PLAYERS SUBMITTED')+'</span></div>'}
@@ -348,7 +360,7 @@ return '<div class="host-console host-lobby">'+header+hostFlashLabel()+demoSetup
 let title='',content='',action='';
 if(state.phase==='section'){
 title='Word Challenge '+state.sectionRound;
-content='<div class="host-section-title">'+title+'</div><p class="host-muted">Ready to display Question '+(state.index+1)+'</p>';
+content='<p class="host-muted">Ready to display Question '+(state.index+1)+'</p>';
 action='<button class="host-primary" onclick="host(\'next\')">Show Question '+(state.index+1)+' →</button>';
 }else if(state.phase==='question'){
 const q=state.question;
@@ -391,7 +403,7 @@ function participantSlide(q,revealed=false){
  </section>`;
 }
 function participantIntro(label){
- return `<section class="participant-preview participant-intro ${state.phase==='lobby'?'participant-opening':'participant-category'}"><div class="title-hex"><span>${esc(label)}</span>${animatedBorder(true)}</div></section>`;
+ return `<section class="participant-preview participant-intro ${state.phase==='lobby'?'participant-opening':'participant-category'}"><div class="title-hex${state.phase==='section'?' category-title-hex':''}">${state.phase==='section'?'<span class="category-size-reference" aria-hidden="true">'+esc(label)+'</span>'+categoryTitleMarkup(state.sectionRound):'<span>'+esc(label)+'</span>'}${animatedBorder(true)}</div></section>`;
 }
 function playerView(){
  const p=state.players.find(x=>x.id===playerId);
@@ -450,6 +462,20 @@ async function submitAnswer(){
 
 // Fit actual rendered text after viewport grid sizing, without changing the
 // Host or Big Screen question font. Important for long clues on iPad landscape.
+function fitCategoryTitles(){
+ document.querySelectorAll('.category-title-hex').forEach(shape=>{
+  const copy=shape.querySelector('.category-title-copy');if(!copy)return;
+  copy.style.removeProperty('font-size');
+  const lines=[...copy.children],width=copy.clientWidth-4;
+  if(width<=0)return;
+  const range=document.createRange();
+  let ratio=1;
+  for(const line of lines){range.selectNodeContents(line);const w=range.getBoundingClientRect().width;if(w>width)ratio=Math.min(ratio,width/w);}
+  const h=copy.getBoundingClientRect().height,limit=shape.clientHeight*.82;
+  if(h>limit&&limit>0)ratio=Math.min(ratio,limit/h);
+  if(ratio<1){const size=parseFloat(getComputedStyle(copy).fontSize);if(size>0)copy.style.setProperty('font-size',Math.floor(size*ratio*10)/10+'px');}
+ });
+}
 function fitParticipantOpeningTitle(){
  const label=document.querySelector('body.player-mode .upgrade-player .participant-opening .title-hex>span');
  if(!label)return;
@@ -506,8 +532,8 @@ function fitParticipantText(){
   const name=n.querySelector('span');if(name)reduce(name,Math.max(20,n.clientHeight-5),9)
  });
 }
-window.addEventListener('resize',()=>{fitQuestionText();if(view==='player')requestAnimationFrame(()=>{fitParticipantText();syncParticipantGuides()})});
-if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if(view==='player')requestAnimationFrame(()=>{fitParticipantText();syncParticipantGuides()})});
+window.addEventListener('resize',()=>{fitQuestionText();fitCategoryTitles();if(view==='player')requestAnimationFrame(()=>{fitParticipantText();syncParticipantGuides()})});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{fitCategoryTitles();if(view==='player')requestAnimationFrame(()=>{fitParticipantText();syncParticipantGuides()})});
 function syncParticipantGuides(){document.querySelectorAll('.quiz-full-bleed-guide').forEach(n=>n.remove());}
 window.addEventListener('scroll',()=>{if(view==='player')requestAnimationFrame(syncParticipantGuides)},{passive:true});
 /* Independent, host-authenticated slide review. The live quiz is never started or changed. */
@@ -603,7 +629,7 @@ function renderReview(){
   +(reviewControlsHidden?'<button class="review-restore" onclick="reviewToggleControls()">Show Controls</button>':controls)
   +'</div>';
  document.querySelectorAll('.ppt-prompt,.title-hex,.host-glow-shape,.ppt-hex').forEach(n=>{if(!n.querySelector('.white-shape-outline'))n.insertAdjacentHTML('beforeend',shapeOutline(n.classList.contains('ppt-hex')))});document.querySelectorAll('.ppt-prompt,.title-hex,.host-glow-shape').forEach(node=>{if(!node.querySelector('.travel-outline'))node.insertAdjacentHTML('beforeend',animatedBorder())});
- fitQuestionText();startGlow();tick();
+ fitQuestionText();fitCategoryTitles();startGlow();tick();
 }
 document.addEventListener('keydown',e=>{
  if(!reviewMode||!reviewSlides.length||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
@@ -623,7 +649,7 @@ const presentationControls=view==='screen'&&!document.fullscreenElement
 :'';
 const otherSound=view==='screen'&&!soundEnabled?'<button class="screen-enable-audio" onclick="enableSound()">🔊 Enable quiz sound</button>':view==='player'||view==='screen'?'':soundControl();
 document.querySelectorAll('.quiz-full-bleed-guide').forEach(n=>n.remove());el.innerHTML='<div class="view-'+view+'">'+(hostPreviewMode?'':presentationControls+otherSound)+(hostPreviewMode?hostFontPreview():view==='host'?hostView():view==='screen'?screen():playerView())+'</div>';
-document.querySelectorAll('.ppt-prompt,.title-hex,.host-glow-shape,.ppt-hex').forEach(n=>{if(!n.querySelector('.white-shape-outline'))n.insertAdjacentHTML('beforeend',shapeOutline(n.classList.contains('ppt-hex')))});document.querySelectorAll('.ppt-prompt,.title-hex,.host-glow-shape').forEach(node=>{if(!node.querySelector('.travel-outline'))node.insertAdjacentHTML('beforeend',animatedBorder())});fitQuestionText();fitHostQuestion();startGlow();tick();if(view==='player')requestAnimationFrame(()=>{fitParticipantText();syncParticipantGuides()})}
+document.querySelectorAll('.ppt-prompt,.title-hex,.host-glow-shape,.ppt-hex').forEach(n=>{if(!n.querySelector('.white-shape-outline'))n.insertAdjacentHTML('beforeend',shapeOutline(n.classList.contains('ppt-hex')))});document.querySelectorAll('.ppt-prompt,.title-hex,.host-glow-shape').forEach(node=>{if(!node.querySelector('.travel-outline'))node.insertAdjacentHTML('beforeend',animatedBorder())});fitQuestionText();fitHostQuestion();fitCategoryTitles();startGlow();tick();if(view==='player')requestAnimationFrame(()=>{fitParticipantText();syncParticipantGuides()})}
 function tick(){
  if(!state?.endsAt||state.phase!=='question')return;
  const secs=remainingSeconds(),n=document.getElementById('clock');

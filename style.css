@@ -1566,3 +1566,26 @@ body.player-mode .upgrade-player .participant-opening .title-hex>span{
  padding:0!important;margin:0!important;text-align:center!important;
  white-space:nowrap!important;line-height:1.12!important;
 }
+
+/* Category main slides: identical three-line hierarchy, centered in the existing hexagon. */
+.category-title-hex{container-type:inline-size;}
+.category-title-hex .category-title-copy{
+ position:absolute;z-index:2;left:11%;width:78%;top:50%;transform:translateY(-50%);
+ display:flex;flex-direction:column;align-items:stretch;gap:.15em;padding:0;margin:0;
+ font-size:clamp(14px,3.2vw,38px);line-height:1.12;text-align:center;color:#000;font-weight:700;
+}
+.category-title-hex .category-title-copy>div{text-align:center;white-space:nowrap;line-height:1.12;min-width:0;}
+.category-title-line{font-size:1em;font-weight:700;}
+.category-subtitle-line{font-size:.76em;font-weight:700;}
+.category-example-line{font-size:.56em;font-weight:600;}
+.host-glow-shape.category-title-hex::before{background:#EE752D!important;}
+.host-glow-shape.category-title-hex .category-title-copy{font-size:clamp(13px,2vw,23px);}
+body.player-mode .participant-intro .category-title-hex .category-title-copy{font-size:clamp(14px,4vw,38px);}
+@supports(font-size:1cqi){
+ .category-title-hex .category-title-copy{font-size:6.8cqi;}
+ .host-glow-shape.category-title-hex .category-title-copy{font-size:6cqi;}
+ body.player-mode .participant-intro .category-title-hex .category-title-copy{font-size:6.8cqi;}
+}
+
+/* Retain the category's previous flow-based participant hexagon dimensions. */
+.category-title-hex>.category-size-reference{visibility:hidden!important;pointer-events:none!important;}
