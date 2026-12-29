@@ -1468,3 +1468,46 @@ body.player-mode .upgrade-player .submit-button:disabled{opacity:.5;cursor:not-a
 .upgrade-player .mobile-head .team-chip{flex-shrink:0;max-width:45%;overflow-wrap:anywhere;}
 
 .ppt-stage{background:radial-gradient(ellipse at 50% 25%,#274c48 0%,#182e35 50%,#0d1f29 100%);box-shadow:inset 0 0 24px 4px #62a39744,0 8px 24px #0008;}
+
+/* Lobby registration must never collapse to zero height on iPad Safari.
+   Keep the active quiz viewport behavior unchanged; the lobby uses document scroll. */
+body:not(.player-mode):not(.screen-mode):not(.review-mode):not(.single-preview-mode):has(.host-lobby){
+ height:auto!important;min-height:100svh!important;max-height:none!important;display:block!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+}
+body:has(.host-lobby)>main{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;}
+body:has(.host-lobby) .view-host, .view-host .host-console.host-lobby{
+ height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+}
+.host-lobby-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,30%);gap:12px;align-items:start;width:100%;min-width:0;flex:0 0 auto;}
+.host-lobby .host-registration{min-width:0;min-height:0;max-height:none!important;overflow:visible!important;background:#192f33;border:1px solid #457572;border-radius:12px;padding:10px;}
+.host-lobby .host-registration h2{display:flex;align-items:center;gap:8px;margin:0 0 7px!important;text-align:left;font-size:18px;}
+.registered-count{display:inline-flex;align-items:center;justify-content:center;min-width:27px;padding:3px 7px;background:#3b625b;color:#fff;border-radius:16px;font-size:13px;}
+.host-lobby .team-counts{text-align:left;margin:0 0 10px;line-height:1.35;}
+.host-lobby .host-registration .players{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:7px;}
+.host-lobby .registered-player{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px!important;border:1px solid #52716a;border-radius:9px;min-width:0;}
+.registration-identity{min-width:0;overflow-wrap:anywhere;}
+.host-lobby .registered-player p{margin:3px 0 0!important;font-size:12px;color:#d0dfd9;}
+.registration-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;min-width:0;max-width:100%;}
+.host-lobby .registered-player button{margin:0!important;min-height:44px;padding:8px 11px!important;font-size:13px;max-width:100%;overflow-wrap:anywhere;}
+.host-lobby .assign-a{background:#1744bc;color:#fff;}
+.host-lobby .assign-b{background:#a52626;color:#fff;}
+.host-lobby .team-assigned{outline:2px solid #ffe45a;outline-offset:-2px;}
+.registration-empty{margin:8px 0;color:#b8d1cf;font-size:14px;}
+.host-lobby-settings{display:flex;flex-direction:column;gap:9px;min-width:0;}
+.host-lobby-settings .host-team-naming{margin:0;width:100%;padding:10px;}
+.host-lobby-settings .host-prestart{margin:0;gap:9px;padding:10px;justify-content:flex-start;}
+.host-lobby-settings .host-prestart .host-primary{width:100%;min-width:0;min-height:44px;margin-top:3px;}
+.host-lobby-settings .host-prestart input{width:75px;min-width:0;font-size:16px;}
+.host-lobby .host-mode-selector{width:100%;padding:8px 12px;}
+@media (max-width:800px){
+ .host-lobby-layout{grid-template-columns:minmax(0,1fr);}
+ .host-lobby-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+ .host-lobby-settings .host-prestart:only-child{grid-column:1 / -1;}
+}
+@media (max-width:540px){
+ .host-lobby-settings{grid-template-columns:minmax(0,1fr);}
+ .host-lobby .registered-player{grid-template-columns:minmax(0,1fr);}
+ .registration-actions{justify-content:flex-start;}
+ .host-lobby .host-topbar{flex-wrap:wrap;gap:6px;}
+}
