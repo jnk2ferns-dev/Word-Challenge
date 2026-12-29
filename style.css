@@ -1556,3 +1556,13 @@ body.player-mode .upgrade-player .participant-opening .title-hex>span{
   font-size:min(calc(clamp(16px,2vw,23px) - 2pt),5.8cqi);
  }
 }
+
+/* Participant opening title: center the actual text inside the flat-sided safe area.
+   Do not alter the hexagon geometry, fill, outline, or traveling glow. */
+body.player-mode .upgrade-player .participant-opening .title-hex>span{
+ position:absolute!important;inset:auto!important;left:11%!important;top:50%!important;
+ width:78%!important;max-width:none!important;min-width:0!important;
+ transform:translateY(-50%)!important;display:block!important;
+ padding:0!important;margin:0!important;text-align:center!important;
+ white-space:nowrap!important;line-height:1.12!important;
+}

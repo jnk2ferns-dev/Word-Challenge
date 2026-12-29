@@ -450,7 +450,22 @@ async function submitAnswer(){
 
 // Fit actual rendered text after viewport grid sizing, without changing the
 // Host or Big Screen question font. Important for long clues on iPad landscape.
+function fitParticipantOpeningTitle(){
+ const label=document.querySelector('body.player-mode .upgrade-player .participant-opening .title-hex>span');
+ if(!label)return;
+ label.style.removeProperty('font-size');
+ const available=label.getBoundingClientRect().width-4;
+ if(available<=0)return;
+ const range=document.createRange();
+ range.selectNodeContents(label);
+ const measured=range.getBoundingClientRect().width;
+ const size=parseFloat(window.getComputedStyle(label).fontSize);
+ if(measured>available&&size>0){
+  label.style.setProperty('font-size',(Math.floor(size*available/measured*10)/10)+'px','important');
+ }
+}
 function fitParticipantText(){
+ if(view==='player'&&state?.phase==='lobby'){fitParticipantOpeningTitle();return;}
  if(view!=='player'||!state||!['question','results'].includes(state.phase))return;
  const panel=document.querySelector('.player-game .participant-preview');
  if(!panel)return;
