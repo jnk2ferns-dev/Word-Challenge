@@ -93,8 +93,12 @@ function warmUpcoming(current){
  for(const file of new Set(files))if(file&&file!==current)loadWordTrack(file).catch(e=>console.warn('Audio preload failed',e));
 }
 function remainingSeconds(){return state?.phase==='question'&&state.endsAt?Math.max(0,Math.ceil((state.endsAt-Date.now())/1000)):Infinity}
-const BACKGROUND_GAIN_MULTIPLIER=1.21, COUNTDOWN_GAIN_MULTIPLIER=0.729;
-function musicLevel(){return state?.phase==='question'&&remainingSeconds()<=10?.35:1}
+// Calibrated from the eleven deployed MP3s (integrated ITU-R BS.1770 loudness).
+// All music targets -22.5 LUFS; reveal targets -23 LUFS to avoid an abrupt jump.
+// Values are total linear gains; the existing master envelope provides fades.
+const TRACK_PLAYBACK_GAIN={"wc11-opening.mp3":0.30796,"wc11-reveal.mp3":0.28445,"wc11-finale.mp3":0.35727,"wc11-category-1.mp3":0.36433,"wc11-question-1.mp3":0.27958,"wc11-category-2.mp3":0.33612,"wc11-question-2.mp3":0.34794,"wc11-category-3.mp3":0.33729,"wc11-question-3.mp3":0.31477,"wc11-category-4.mp3":0.28087,"wc11-question-4.mp3":0.34002};
+const MUSIC_MASTER_GAIN=.36, COUNTDOWN_DUCK=.38, COUNTDOWN_TICK_GAIN=.043;
+function musicLevel(){return state?.phase==='question'&&remainingSeconds()<=10?COUNTDOWN_DUCK:1}
 function disposeMusic(music){
  if(!music)return;fadingMusic.delete(music);
  try{music.source.stop()}catch(e){}try{music.source.disconnect();music.master.disconnect();music.output.disconnect()}catch(e){}
@@ -124,10 +128,10 @@ function syncMusic(){
   if(generation!==musicGeneration||!soundEnabled||desiredMusic()?.key!==key)return;
   const ctx=audioContext,master=ctx.createGain(),output=ctx.createGain(),src=ctx.createBufferSource(),t=ctx.currentTime;
   const transition=activeMusic?.key?.startsWith('question:')&&wanted.reveal?0.25:0.55;
-  output.gain.value=(wanted.reveal||wanted.finale)?2.5:(.31/.36)*BACKGROUND_GAIN_MULTIPLIER;
+  output.gain.value=(TRACK_PLAYBACK_GAIN[wanted.file]??.30)/MUSIC_MASTER_GAIN;
   src.buffer=loop.buffer;src.loop=!wanted.reveal;if(src.loop){src.loopStart=loop.loopStart;src.loopEnd=loop.loopEnd;}
   src.connect(master).connect(output).connect(ctx.destination);
-  master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(.36*(wanted.starter?musicLevel()*Math.pow(10,-6/20):musicLevel()),t+transition);
+  master.gain.setValueAtTime(0,t);master.gain.linearRampToValueAtTime(MUSIC_MASTER_GAIN*musicLevel(),t+transition);
   src.start(t);
   fadeStopMusic(transition);
   activeMusic={key,file:wanted.file,buffer:loop.buffer,master,output,source:src};pendingMusicKey='';
@@ -148,8 +152,8 @@ function stopAllQuizAudio(){soundEnabled=false;stopSuspense(true);if(victorySour
 function playTick(sec){
  if(!audioAllowed()||!soundEnabled||!audioContext||sec<1||sec>10)return;
  const t=audioContext.currentTime;
- if(activeMusic){const g=activeMusic.master.gain;g.cancelScheduledValues(t);g.setTargetAtTime(.36*.35,t,.045)}
- note(690,t+.01,.095,.045*COUNTDOWN_GAIN_MULTIPLIER,'triangle');
+ if(activeMusic?.key?.startsWith('question:')){const g=activeMusic.master.gain;g.cancelScheduledValues(t);g.setTargetAtTime(MUSIC_MASTER_GAIN*COUNTDOWN_DUCK,t,.045)}
+ note(690,t+.01,.095,COUNTDOWN_TICK_GAIN,'triangle');
 }
 function soundControl(){return ''}
 function hostSoundControl(){return soundEnabled?'<button type="button" class="host-audio-toggle audio-on" onclick="stopAllQuizAudio();render()" aria-pressed="true">🔇 Mute Sound</button>':'<button type="button" class="host-audio-toggle" onclick="enableSound()" aria-pressed="false">🔊 Enable Sound</button>'}
