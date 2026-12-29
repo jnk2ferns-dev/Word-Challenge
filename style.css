@@ -1511,3 +1511,19 @@ body:has(.host-lobby) .view-host, .view-host .host-console.host-lobby{
  .registration-actions{justify-content:flex-start;}
  .host-lobby .host-topbar{flex-wrap:wrap;gap:6px;}
 }
+
+/* Opening title: use the available hexagon width, not the overall device width.
+   Participant-only; preserve the hexagon's existing width, padding and minimum height. */
+body.player-mode .upgrade-player .participant-opening .title-hex{
+ container-type:inline-size;
+}
+body.player-mode .upgrade-player .participant-opening .title-hex>span{
+ white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal;
+ max-width:100%;min-width:0;text-align:center;
+ font-size:clamp(14px,3.6vw,32px);
+}
+@supports (font-size:1cqi){
+ body.player-mode .upgrade-player .participant-opening .title-hex>span{
+  font-size:min(calc(clamp(20px,4.5vw,42px) - 2pt),8cqi);
+ }
+}
